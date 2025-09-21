@@ -128,9 +128,7 @@ For open source projects, say how it is licensed.
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
 
-# AGISIT Chat — Base
-
-This repository contains a minimal full‑stack web application scaffold for the AGISIT project base solution.
+# AGISIT Chat
 
 - Backend: Node.js, NestJS, TypeScript, Prisma, PostgreSQL
 - Frontend: React + Next.js (TypeScript)
@@ -169,7 +167,6 @@ If migrations are not applied the first time, run:
 Pages:
 - /register — create an account
 - /login — obtain a JWT (stored in localStorage for demo)
-- /protected — calls /auth/me with the JWT
 
 ## Local development (without Docker)
 You can also run each service locally (requires Node.js 20+, Postgres accessible and DATABASE_URL configured).
@@ -194,12 +191,8 @@ From backend/:
 - npm run test:watch  # watch mode
 - npm run test:cov    # coverage report
 
-Tests live in backend/test and currently cover UsersService and UsersController.
 
 ## Notes
-- JWT is kept in localStorage for simplicity; for production prefer httpOnly cookies.
-- This is a starter base aligned with the course’s Stage I requirements. Extend with messaging, groups, and monitoring in later stages.
 
----
 
-Below is the original scaffolded README template from GitLab.
+
