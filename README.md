@@ -219,6 +219,8 @@ If migrations are not applied the first time, run:
 - POST /auth/register { email, password }
 - POST /auth/login { email, password } -> { access_token }
 - GET /auth/me (Authorization: Bearer <token>)
+- GET /contacts (Authorization: Bearer <token>) -> list your contacts
+- POST /contacts { email } (Authorization: Bearer <token>) -> add a contact
 
 ## Frontend (minimal)
 Pages:
