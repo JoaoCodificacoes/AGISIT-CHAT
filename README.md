@@ -1,41 +1,98 @@
 # agisit25-g28
 
-## How to run the project
 
-Docker (recommended):
-- Ensure Docker Desktop is running.
-- From the repository root, verify .env has suitable values (defaults are fine for local):
+## Run With Docker (Default Approach)
+
+**Prerequisites:**
+- Docker Desktop running
+- Verify `.env` file exists in repository root with these values (defaults are fine for local):
   - POSTGRES_USER=app
   - POSTGRES_PASSWORD=app
   - POSTGRES_DB=app
   - JWT_SECRET=devsecret_change_me
   - JWT_EXPIRES_IN=15m
   - PORT=3001
-- Build and start all services:
-  - docker compose up -d --build
-- Apply database migrations (first run or after schema changes):
-  - docker compose exec backend npx prisma migrate deploy
-- Open the apps:
-  - Frontend: http://localhost:3000
-  - Backend API: http://localhost:3001
-- Useful commands:
-  - View backend logs: docker compose logs -f backend
-  - Stop and remove containers: docker compose down
 
-Local development (without Docker):
-- Requirements: Node.js 20+, a running PostgreSQL instance; set DATABASE_URL accordingly.
+### **First-Time Setup:**
 
-Backend (from backend/):
-- npm install
+#### 1. Build and start all containers
+```bash
+docker compose up -d --build
+```
+
+#### 2. Wait 30 seconds for PostgreSQL to fully start, then run:
+```bash
+docker compose exec backend npx prisma migrate dev --name init
+```
+
+### After First-Time Setup:
+
+#### 1. Just start all services:
+```bash
+docker compose up -d
+```
+#### 2.If you change prisma/schema.prisma:
+```bash
+docker compose exec backend npx prisma migrate dev --name init
+```
+
+#### 3. Open the apps:
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001
+
+
+### Useful commands:
+-  View backend logs
+```bash
+docker compose logs -f backend
+```
+
+-  View database logs
+```bash
+docker compose logs -f db
+```
+
+- Stop and remove containers
+```bash
+docker compose down
+```
+
+-  Stop containers but keep data
+```bash
+docker compose stop
+```
+
+## Local Development (Without Docker)
+**Prerequisites:**
+- Node.js 20+
+- PostgresSQL instance running locally
+- Backend .env file with:
+    - DATABASE_URL="postgresql://username:password@localhost:5432/your-db-name"
+    - JWT_SECRET=devsecret_change_me
+    - JWT_EXPIRES_IN=15m
+    - PORT=3001
+
+
+### Backend Setup:
+####  From `backend/` directory:
+```bash
+npm install
+```
 - Ensure .env (or env vars) include DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, PORT
+
+```bash
+- npx prisma migrate dev --name init
 - npx prisma generate
-- npm run build && npm start
-
-Frontend (from frontend/):
-- npm install
-- npm run dev
-- If needed, set NEXT_PUBLIC_API_BASE=http://localhost:3001
-
+```
+- Start backend:
+    - for development with hot reload:
+    - ```bash
+      npm run start:dev
+    
+    - for production build:
+    - ```bash
+      npm run build && npm start
+    
 ---
 
 ## Getting started
