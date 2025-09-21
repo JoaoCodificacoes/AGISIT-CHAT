@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+out
+coverage
+.git
+.gitignore
+Dockerfile
+Dockerfile.*
+README.md
+npm-debug.log*
+yarn-error.log*
+.env
+.env.*

@@ -1,6 +1,42 @@
 # agisit25-g28
 
+## How to run the project
 
+Docker (recommended):
+- Ensure Docker Desktop is running.
+- From the repository root, verify .env has suitable values (defaults are fine for local):
+  - POSTGRES_USER=app
+  - POSTGRES_PASSWORD=app
+  - POSTGRES_DB=app
+  - JWT_SECRET=devsecret_change_me
+  - JWT_EXPIRES_IN=15m
+  - PORT=3001
+- Build and start all services:
+  - docker compose up -d --build
+- Apply database migrations (first run or after schema changes):
+  - docker compose exec backend npx prisma migrate deploy
+- Open the apps:
+  - Frontend: http://localhost:3000
+  - Backend API: http://localhost:3001
+- Useful commands:
+  - View backend logs: docker compose logs -f backend
+  - Stop and remove containers: docker compose down
+
+Local development (without Docker):
+- Requirements: Node.js 20+, a running PostgreSQL instance; set DATABASE_URL accordingly.
+
+Backend (from backend/):
+- npm install
+- Ensure .env (or env vars) include DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, PORT
+- npx prisma generate
+- npm run build && npm start
+
+Frontend (from frontend/):
+- npm install
+- npm run dev
+- If needed, set NEXT_PUBLIC_API_BASE=http://localhost:3001
+
+---
 
 ## Getting started
 
@@ -91,3 +127,68 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
+# AGISIT Chat — Base
+
+This repository contains a minimal full‑stack web application scaffold for the AGISIT project base solution.
+
+- Backend: Node.js, NestJS, TypeScript, Prisma, PostgreSQL
+- Frontend: React + Next.js (TypeScript)
+- Auth: Email/password with bcrypt hashing and JWT access token
+- Dev/Run: Docker Compose (db, backend, frontend)
+
+## Quick start (Docker)
+
+Prereqs:
+- Docker Desktop
+- Ports free: 3000 (frontend), 3001 (backend), 5432 (Postgres)
+
+Steps:
+1) From the repo root, copy/edit .env if needed (defaults are fine for local):
+   - POSTGRES_USER=app
+   - POSTGRES_PASSWORD=app
+   - POSTGRES_DB=app
+   - JWT_SECRET=devsecret_change_me
+   - JWT_EXPIRES_IN=15m
+   - PORT=3001
+2) Build and start:
+   - docker compose up -d --build
+3) Open:
+   - Frontend: http://localhost:3000
+   - Backend (optional test): http://localhost:3001/auth/me (requires Authorization header)
+
+If migrations are not applied the first time, run:
+- docker compose exec backend npx prisma migrate deploy
+
+## API (minimal)
+- POST /auth/register { email, password }
+- POST /auth/login { email, password } -> { access_token }
+- GET /auth/me (Authorization: Bearer <token>)
+
+## Frontend (minimal)
+Pages:
+- /register — create an account
+- /login — obtain a JWT (stored in localStorage for demo)
+- /protected — calls /auth/me with the JWT
+
+## Local development (without Docker)
+You can also run each service locally (requires Node.js 20+, Postgres accessible and DATABASE_URL configured).
+
+Backend (from backend/):
+- npm install
+- Copy .env values; set DATABASE_URL to your Postgres instance
+- npx prisma generate
+- npm run build && npm start
+
+Frontend (from frontend/):
+- npm install
+- npm run dev
+- Set NEXT_PUBLIC_API_BASE=http://localhost:3001 if needed
+
+## Notes
+- JWT is kept in localStorage for simplicity; for production prefer httpOnly cookies.
+- This is a starter base aligned with the course’s Stage I requirements. Extend with messaging, groups, and monitoring in later stages.
+
+---
+
+Below is the original scaffolded README template from GitLab.
