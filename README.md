@@ -185,6 +185,17 @@ Frontend (from frontend/):
 - npm run dev
 - Set NEXT_PUBLIC_API_BASE=http://localhost:3001 if needed
 
+## Running unit tests (backend)
+We use Jest for unit tests in the backend.
+
+From backend/:
+- npm install
+- npm test            # run once
+- npm run test:watch  # watch mode
+- npm run test:cov    # coverage report
+
+Tests live in backend/test and currently cover UsersService and UsersController.
+
 ## Notes
 - JWT is kept in localStorage for simplicity; for production prefer httpOnly cookies.
 - This is a starter base aligned with the course’s Stage I requirements. Extend with messaging, groups, and monitoring in later stages.

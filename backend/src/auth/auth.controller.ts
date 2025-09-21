@@ -18,6 +18,11 @@ export class AuthController {
     return this.auth.login(dto.email, dto.password);
   }
 
+  @Post('logout')
+  logout() {
+    return { loggedOut: true };
+  }
+
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
   me(@Req() req: any) {
