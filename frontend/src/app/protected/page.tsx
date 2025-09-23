@@ -23,6 +23,32 @@ export default function ProtectedPage() {
     setEmail(data.email || null);
   };
 
+
+  const removeContact = async (id: number) => {
+      const token = getToken();
+      if (!token) return;
+      try {;
+          const r = await fetch(apiBase + '/contacts/' + id, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!r.ok) {
+              let message = ' Error Removing Contact';
+              try {
+                  const data = await r.json();
+                  if (data?.message) message = Array.isArray(data.message) ? data.message.join(', ') : String(data.message);
+              } catch (_) {
+                  try { message = await r.text(); } catch {} // fallback
+              }
+              showToast(message || 'Error Removing Contact');
+              return;
+          }
+          await fetchContacts();
+      } catch (err) {
+          showToast((err as any)?.message || 'Error Removing Contact');
+      }
+  };
+
   const fetchContacts = async () => {
     const token = getToken();
     if (!token) { return; }
@@ -128,12 +154,33 @@ export default function ProtectedPage() {
                     {toast}
                 </div>
             )}
-            <ul style={{ marginTop: 16 }}>
-                {contacts.length === 0 && <li>No contacts yet.</li>}
-                {contacts.map(c => (
-                    <li key={c.id} style={{ padding: '6px 0' }}>{c.email}</li>
-                ))}
-            </ul>
+          <ul style={{ marginTop: 16 }}>
+              {contacts.length === 0 && <li>No Contact Found.</li>}
+              {contacts.map(c => (
+                  <li key={c.id} style={{ padding: '6px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button
+                          className="btn"
+                          style={{
+                              background: '#fde8e8',
+                              color: '#b91c1c',
+                              border: 'none',
+                              borderRadius: '50%',
+                              width: 24,
+                              height: 24,
+                              fontWeight: 'bold',
+                              cursor: 'pointer',
+                              marginRight: 8,
+                          }}
+                          title="Remove Contacts"
+                          onClick={() => removeContact(c.id)}
+                          aria-label="Remove Contacts"
+                      >
+                          ×
+                      </button>
+                      {c.email}
+                  </li>
+              ))}
+          </ul>
         </section>
     );
 }

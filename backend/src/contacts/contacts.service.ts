@@ -35,4 +35,21 @@ export class ContactsService {
     }
   }
 
+
+  async remove(userId: number, contactId: number) {
+      const contact = await this.prisma.contact.findUnique({
+          where: { id: contactId },
+      });
+
+      if (!contact || contact.userId !== userId) {
+          throw new NotFoundException('Contact not found or not owned by the user');
+      }
+
+      await this.prisma.contact.delete({
+          where: { id: contactId },
+      });
+
+      return { message: 'Contact deleted successfully' };
+  }
+
 }

@@ -21,6 +21,11 @@ export class ContactsController {
     return this.contacts.add(userId, dto.email);
   }
 
+  @Delete(':id')
+  remove(@Param('id') id: string, @Req() req: any) {
+      const userId = req.user.userId as number;
+      return this.contacts.remove(userId, Number(id));
+  }
 
 
 }
