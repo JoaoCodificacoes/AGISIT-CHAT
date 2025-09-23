@@ -157,27 +157,30 @@ export default function ProtectedPage() {
           <ul style={{ marginTop: 16 }}>
               {contacts.length === 0 && <li>No Contact Found.</li>}
               {contacts.map(c => (
-                  <li key={c.id} style={{ padding: '6px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                          className="btn"
-                          style={{
-                              background: '#fde8e8',
-                              color: '#b91c1c',
-                              border: 'none',
-                              borderRadius: '50%',
-                              width: 24,
-                              height: 24,
-                              fontWeight: 'bold',
-                              cursor: 'pointer',
-                              marginRight: 8,
-                          }}
-                          title="Remove Contacts"
-                          onClick={() => removeContact(c.id)}
-                          aria-label="Remove Contacts"
-                      >
-                          ×
-                      </button>
-                      {c.email}
+                  <li key={c.id} style={{ padding: '6px 0', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <button
+                            className="btn"
+                            style={{
+                                background: '#fde8e8',
+                                color: '#b91c1c',
+                                border: 'none',
+                                borderRadius: '50%',
+                                width: 24,
+                                height: 24,
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                marginRight: 8,
+                            }}
+                            title="Remove Contact"
+                            onClick={() => removeContact(c.id)}
+                            aria-label="Remove Contact"
+                        >
+                            ×
+                        </button>
+                        {c.email}
+                      </div>
+                      <button className="btn" onClick={() => router.push(`/protected/chat/${c.id}`)}>Chat</button>
                   </li>
               ))}
           </ul>

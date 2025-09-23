@@ -22,7 +22,7 @@ docker compose up -d --build
 
 #### 2. Wait 30 seconds for PostgreSQL to fully start, then run:
 ```bash
-docker compose exec backend npx prisma migrate dev --name init
+docker compose exec backend npx prisma migrate dev --name [nome]
 ```
 
 ### After First-Time Setup:
@@ -33,7 +33,7 @@ docker compose up -d
 ```
 #### 2.If you change prisma/schema.prisma:
 ```bash
-docker compose exec backend npx prisma migrate dev --name init
+docker compose exec backend npx prisma migrate dev --name [nome]
 ```
 
 #### 3. Open the apps:

@@ -6,12 +6,24 @@ export class ContactsService {
   constructor(private prisma: PrismaService) {}
 
   async list(userId: number) {
-    // Cast to any to avoid TS2339 when generated Prisma types are out of sync
-    return this.prisma.contact.findMany({
-      where: { userId },
+    const pairs = await this.prisma.contact.findMany({
+      where: { OR: [{ userAId: userId }, { userBId: userId }] },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, email: true, createdAt: true },
+      select: {
+        id: true,
+        createdAt: true,
+        userAId: true,
+        userBId: true,
+        userA: { select: { email: true } },
+        userB: { select: { email: true } },
+      },
     });
+
+    return pairs.map(p => ({
+      id: p.id,
+      email: (p.userAId === userId ? p.userB.email : p.userA.email),
+      createdAt: p.createdAt,
+    }));
   }
 
   async add(userId: number, email: string) {
@@ -21,35 +33,67 @@ export class ContactsService {
       throw new NotFoundException('Target email is not registered');
     }
 
+    if (targetUser.id === userId) {
+      throw new ConflictException('Cannot add yourself as a contact');
+    }
+
+    const a = Math.min(userId, targetUser.id);
+    const b = Math.max(userId, targetUser.id);
+
     try {
       const c = await this.prisma.contact.create({
-        data: { userId, email },
-        select: { id: true, email: true, createdAt: true },
+        data: { userAId: a, userBId: b },
+        select: {
+          id: true,
+          createdAt: true,
+          userAId: true,
+          userBId: true,
+          userA: { select: { email: true } },
+          userB: { select: { email: true } },
+        },
       });
-      return c;
+      return {
+        id: c.id,
+        email: (userId === c.userAId ? c.userB.email : c.userA.email),
+        createdAt: c.createdAt,
+      };
     } catch (e: any) {
       if (e?.code === 'P2002') {
-        throw new ConflictException('Contact already exists');
+        // Already exists – fetch and return in the same shape
+        const existing = await this.prisma.contact.findFirst({
+          where: { userAId: a, userBId: b },
+          select: {
+            id: true,
+            createdAt: true,
+            userAId: true,
+            userBId: true,
+            userA: { select: { email: true } },
+            userB: { select: { email: true } },
+          },
+        });
+        if (!existing) throw new ConflictException('Contact already exists');
+        return {
+          id: existing.id,
+          email: (userId === existing.userAId ? existing.userB.email : existing.userA.email),
+          createdAt: existing.createdAt,
+        };
       }
       throw e;
     }
   }
 
-
   async remove(userId: number, contactId: number) {
-      const contact = await this.prisma.contact.findUnique({
-          where: { id: contactId },
-      });
+    const contact = await this.prisma.contact.findUnique({
+      where: { id: contactId },
+      select: { id: true, userAId: true, userBId: true },
+    });
 
-      if (!contact || contact.userId !== userId) {
-          throw new NotFoundException('Contact not found or not owned by the user');
-      }
+    if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
+      throw new NotFoundException('Contact not found or not owned by the user');
+    }
 
-      await this.prisma.contact.delete({
-          where: { id: contactId },
-      });
+    await this.prisma.contact.delete({ where: { id: contactId } });
 
-      return { message: 'Contact deleted successfully' };
+    return { message: 'Contact deleted successfully' };
   }
-
 }
