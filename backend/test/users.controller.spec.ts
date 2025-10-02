@@ -14,7 +14,7 @@ describe('UsersController', () => {
 
     it('getMe returns user data if user is present', () => {
         const controller = new UsersController();
-        const req = {user: {id: '1', email: 'test@example.com', createdAt: '2024-01-01'}} as any;
-        expect(controller.getMe(req)).toEqual({id: '1', email: 'test@example.com', createdAt: '2024-01-01'});
+        const req = {user: {userId: '1', email: 'test@example.com'}} as any;
+        expect(controller.getMe(req)).toEqual({userId: '1', email: 'test@example.com'});
     });
 });

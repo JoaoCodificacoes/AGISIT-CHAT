@@ -11,12 +11,6 @@ interface Message {
     createdAt: string;
 }
 
-interface AuthUser {
-    id: number;
-    email: string;
-    createdAt: string;
-}
-
 export default function ChatPage() {
     const params = useParams();
     const router = useRouter();
@@ -26,7 +20,6 @@ export default function ChatPage() {
     const [loading, setLoading] = useState(true);
     const [userId, setUserId] = useState<number | null>(null);
     const apiBase = useMemo(() => process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:3001', []);
-
 
     const getToken =
         () => (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
@@ -41,8 +34,9 @@ export default function ChatPage() {
             headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error(await res.text());
-        const data: AuthUser = await res.json();
-        setUserId(data.id);
+        const data = await res.json();
+        setUserId(data.userId);
+        console.log(userId);
     };
 
     const loadMessages = async () => {
@@ -60,6 +54,7 @@ export default function ChatPage() {
     };
 
     useEffect(() => {
+        console.log("contactId atualizado:", contactId);
         if (!contactId) return;
         (async () => {
             try {
@@ -72,6 +67,10 @@ export default function ChatPage() {
             }
         })();
     }, [contactId]);
+
+    useEffect(() => {
+        console.log("userId atualizado:", userId);
+    }, [userId]);
 
     const sendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -93,11 +92,10 @@ export default function ChatPage() {
     if (!contactId)
         return <div className="card" style={{margin: '40px auto', maxWidth: 720}}>Invalid contact</div>;
 
-    if (loading || userId === null) { // TODO maybe this is not the best way to check user load
+    if (loading || userId === null) { // TODO Put this looking good
         return <p>Loading…</p>;
     }
 
-    // TODO: Has logic to distinguish from sender and receiver, but its not functional (see above)
     return (
         <section className="card" style={{margin: '40px auto', maxWidth: 720}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
@@ -124,7 +122,7 @@ export default function ChatPage() {
 
 
                         {messages.map(m => {
-                            const isMine = userId !== null && m.userId === userId; // TODO remove user Id !== null
+                            const isMine = userId !== null && m.userId === userId;
                             return (
                                 <div
                                     key={m.id}

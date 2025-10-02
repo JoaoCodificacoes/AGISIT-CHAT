@@ -3,7 +3,7 @@ import {AuthGuard} from "@nestjs/passport";
 import {Request} from 'express';
 
 interface AuthUser {
-    id: string;
+    userId: string;
     email: string;
     createdAt: string;
 }
@@ -21,6 +21,6 @@ export class UsersController {
         const user = req.user as AuthUser | undefined;
         console.log(user); // TODO remove
         if (!user) return null;
-        return { id: user.id, email: user.email, createdAt: user.createdAt };
+        return { userId: user.userId, email: user.email};
     }
 }
