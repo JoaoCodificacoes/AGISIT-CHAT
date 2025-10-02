@@ -19,7 +19,6 @@ export class UsersController {
     @Get('me')
     getMe(@Req() req: Request) {
         const user = req.user as AuthUser | undefined;
-        console.log(user); // TODO remove
         if (!user) return null;
         return { userId: user.userId, email: user.email};
     }
