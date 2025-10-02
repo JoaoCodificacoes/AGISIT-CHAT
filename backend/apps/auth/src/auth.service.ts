@@ -1,0 +1,35 @@
+import { Injectable, UnauthorizedException, Inject } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { firstValueFrom } from 'rxjs';
+
+@Injectable()
+export class AuthService {
+    constructor(
+        @Inject('USERS_SERVICE') private readonly usersClient: ClientProxy,
+        private readonly jwt: JwtService,
+    ) {}
+
+    async register(email: string, password: string) {
+        return firstValueFrom(
+            this.usersClient.send({ cmd: 'create_user' }, { email, password })
+        );
+    }
+
+    async login(email: string, password: string) {
+
+        const user = await firstValueFrom(
+            this.usersClient.send({ cmd: 'find_user_by_email' }, { email })
+        );
+
+        if (!user) throw new UnauthorizedException('Invalid credentials');
+
+        const ok = await bcrypt.compare(password, user.password);
+        if (!ok) throw new UnauthorizedException('Invalid credentials');
+
+        const payload = { sub: user.id, email: user.email };
+        const access_token = await this.jwt.signAsync(payload);
+        return { access_token };
+    }
+}

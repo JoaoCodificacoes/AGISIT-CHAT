@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
-import { UsersService } from '../src/users/users.service';
+import {UsersService} from "../apps/users/src/users.service";
+
 
 // Mock bcrypt
 jest.mock('bcrypt', () => ({

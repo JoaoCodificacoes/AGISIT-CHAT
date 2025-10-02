@@ -1,6 +1,90 @@
 # agisit25-g28
 
 
+## HOW TO RUN ONLY LOCALLY FOR NOW (DOCKER NOT SUPPORTED) TODO
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Backend
+
+If changes to Schema or first time do
+```bash
+cd backend/
+# Users
+npx prisma generate --schema=apps/users/prisma/schema.prisma
+npx prisma migrate dev --schema=apps/users/prisma/schema.prisma --name init
+
+# Auth
+npx prisma generate --schema=apps/auth/prisma/schema.prisma
+npx prisma migrate dev --schema=apps/auth/prisma/schema.prisma --name init
+
+# Contacts
+npx prisma generate --schema=apps/contacts/prisma/schema.prisma
+npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma --name init
+
+# Messages
+npx prisma generate --schema=apps/messages/prisma/schema.prisma
+npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma --name init
+```
+
+JUST RUn the start-all batch file and look at it
+ basically u can just run
+```bash
+  npm run build
+```
+and then
+```bash
+  npm run start:$$
+```
+where $$ is the service you want to run (users, auth, contacts, messages, gateway) this is the order
+
+
+Open 6 terminals (one per service) and follow these steps (TODO order matters BUT I THINK ITS FINE WITH DOCKER LATER but idk):
+
+
+1. Build the shared library
+```bash
+   cd backend/libs/common
+   npx nest build common
+```
+
+2. Users microservice
+```bash
+   cd backend
+   npm run build:users
+   npm run start:users
+```
+
+3. Auth microservice
+```bash
+   cd backend
+   npm run build:auth
+   npm run start:auth
+```
+
+4. Contacts microservice
+```bash
+   cd backend
+   npm run build:contacts
+   npm run start:contacts
+```
+5. Messages microservice
+```bash
+   cd backend
+   npm run build:messages
+   npm run start:messages
+```
+
+6. Gateway
+```bash
+   cd backend
+   npm run build:gateway
+   npm run start:gateway
+```
+
 ## Run With Docker (Default Approach)
 
 **Prerequisites:**

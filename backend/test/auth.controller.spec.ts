@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { AuthController } from '../src/auth/auth.controller';
-import { AuthService } from '../src/auth/auth.service';
+import {AuthController} from "../apps/auth/src/auth.controller";
+import {AuthService} from "../apps/auth/src/auth.service";
 
 class AuthServiceMock {
   register = jest.fn();
