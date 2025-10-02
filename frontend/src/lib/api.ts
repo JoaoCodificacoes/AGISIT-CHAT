@@ -50,6 +50,12 @@ export const contactsApi = {
         }),
 };
 
+// Users endpoints
+export const usersApi = {
+    me: (token: string) =>
+        request('/users/me', { headers: { Authorization: `Bearer ${token}` } }),
+};
+
 // Messages endpoints
 export const messagesApi = {
     list: (token: string, contactId: number) =>

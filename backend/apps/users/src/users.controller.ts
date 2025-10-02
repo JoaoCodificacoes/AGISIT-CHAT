@@ -18,6 +18,16 @@ export class UsersController {
         return this.usersService.findByEmail(data.email);
     }
 
+    @MessagePattern({ cmd: 'me' })
+    async me(@Payload() data: { userId: number; email: string; createdAt: string }) {
+        return {
+            id: data.userId,         // frontend expects `id`
+            email: data.email,
+            createdAt: data.createdAt,
+        };
+    }
+
+
     @Get('health')
     health() {
         return { ok: true };

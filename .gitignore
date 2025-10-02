@@ -81,3 +81,10 @@ coverage/
 .sass-cache/
 .cache/
 .parcel-cache/
+
+
+# ---------------------
+# Prisma
+# ---------------------
+prisma/migrations/
+apps/**/prisma/migrations/

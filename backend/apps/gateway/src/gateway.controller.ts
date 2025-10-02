@@ -67,4 +67,14 @@ export class GatewayController {
     async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
         return firstValueFrom(this.messagesClient.send({ cmd: 'send' }, { userId: req.user.userId, ...body }));
     }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Get('users/me')
+    async getMe(@Req() req: any) {
+        const user = await firstValueFrom(
+            this.authClient.send({ cmd: 'me' }, { userId: req.user.userId, email: req.user.email, createdAt: req.user.createdAt })
+        );
+        return user; // returns { id, email, createdAt } for frontend
+    }
+
 }

@@ -30,7 +30,12 @@ npx prisma generate --schema=apps/messages/prisma/schema.prisma
 npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma --name init
 ```
 
-JUST RUn the start-all batch file and look at it
+JUST RUn the start-all batch file and look at it,
+se usarem esta cena os processos vao ficar perdidacos ai no vosso pc tenho q resolver dps mas n me apetece,
+mas yha abram cmd e corram(tambem vai fechar a frontend btw)
+```bash
+taskkill /F /IM node.exe
+```
  basically u can just run
 ```bash
   npm run build
