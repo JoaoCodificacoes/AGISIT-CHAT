@@ -88,3 +88,6 @@ coverage/
 # ---------------------
 prisma/migrations/
 apps/**/prisma/migrations/
+# Prisma SQL migrations
+**/migrations/*.sql
+

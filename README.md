@@ -2,13 +2,20 @@
 
 
 ## HOW TO RUN ONLY LOCALLY FOR NOW (DOCKER NOT SUPPORTED) TODO
+
+**DB:**
+docker still works
+```bash
+   docker-compose up -d db
+```
 **Frontend:**
 ```bash
-cd frontend
-npm install
-npm run dev
+  cd frontend
+  npm install
+  npm run build
+  npm run dev
 ```
-Backend
+**Backend:**
 
 If changes to Schema or first time do
 ```bash
@@ -29,64 +36,53 @@ npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma --name init
 npx prisma generate --schema=apps/messages/prisma/schema.prisma
 npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma --name init
 ```
+else 
 
-JUST RUn the start-all batch file and look at it,
-se usarem esta cena os processos vao ficar perdidacos ai no vosso pc tenho q resolver dps mas n me apetece,
-mas yha abram cmd e corram(tambem vai fechar a frontend btw)
-```bash
-taskkill /F /IM node.exe
-```
- basically u can just run
+
 ```bash
   npm run build
 ```
 and then
 ```bash
-  npm run start:$$
+  npm run prisma:all
 ```
-where $$ is the service you want to run (users, auth, contacts, messages, gateway) this is the order
-
-
-Open 6 terminals (one per service) and follow these steps (TODO order matters BUT I THINK ITS FINE WITH DOCKER LATER but idk):
-
-
-1. Build the shared library
+and then
 ```bash
-   cd backend/libs/common
-   npx nest build common
+  npm run start:all
+```
+
+
+FOR INDEPENDENT logs and stuff
+
+Open 6 terminals (one per service) and follow these steps 
+
+
+1. Build
+```bash
+  npm run build
 ```
 
 2. Users microservice
 ```bash
-   cd backend
-   npm run build:users
    npm run start:users
 ```
 
 3. Auth microservice
 ```bash
-   cd backend
-   npm run build:auth
    npm run start:auth
 ```
 
 4. Contacts microservice
 ```bash
-   cd backend
-   npm run build:contacts
    npm run start:contacts
 ```
 5. Messages microservice
 ```bash
-   cd backend
-   npm run build:messages
    npm run start:messages
 ```
 
 6. Gateway
 ```bash
-   cd backend
-   npm run build:gateway
    npm run start:gateway
 ```
 
@@ -235,7 +231,7 @@ When you're ready to make this README your own, just edit this file and use the 
 Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
 
 ## Name
-Choose a self-explaining name for your project.
+AGISIT CHAT
 
 ## Description
 Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.

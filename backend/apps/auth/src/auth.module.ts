@@ -3,7 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import {AuthController} from "./auth.controller";
+import { AuthController } from "./auth.controller";
 import { JwtStrategy } from '@common/jwt.strategy';
 
 @Module({
@@ -27,12 +27,14 @@ import { JwtStrategy } from '@common/jwt.strategy';
                     options: {
                         host: 'localhost',
                         port: 4001,
+                        retryAttempts: 5,
+                        retryDelay: 3000,
                     },
                 }),
             },
         ]),
     ],
-    providers: [AuthService,JwtStrategy],
+    providers: [AuthService, JwtStrategy],
     exports: [AuthService],
     controllers: [AuthController],
 })

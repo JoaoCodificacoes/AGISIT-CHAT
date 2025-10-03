@@ -21,6 +21,7 @@
     "start:messages:dev": "nest start messages --watch",
     "start:gateway": "nest start gateway",
     "start:gateway:dev": "nest start gateway --watch",
+    "start:all": "concurrently \"npm run start:users:dev\" \"npm run start:auth:dev\" \"npm run start:contacts:dev\" \"npm run start:messages:dev\" \"npm run start:gateway:dev\"",
     "prisma:users": "npx prisma generate --schema=apps/users/prisma/schema.prisma",
     "prisma:auth": "npx prisma generate --schema=apps/auth/prisma/schema.prisma",
     "prisma:contacts": "npx prisma generate --schema=apps/contacts/prisma/schema.prisma",
