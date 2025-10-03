@@ -20,34 +20,14 @@ docker still works
 If changes to Schema or first time do
 ```bash
 cd backend/
-# Users
-npx prisma generate --schema=apps/users/prisma/schema.prisma
-npx prisma migrate dev --schema=apps/users/prisma/schema.prisma --name init
-
-# Auth
-npx prisma generate --schema=apps/auth/prisma/schema.prisma
-npx prisma migrate dev --schema=apps/auth/prisma/schema.prisma --name init
-
-# Contacts
-npx prisma generate --schema=apps/contacts/prisma/schema.prisma
-npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma --name init
-
-# Messages
-npx prisma generate --schema=apps/messages/prisma/schema.prisma
-npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma --name init
+npm run prisma:migrate:all
 ```
 else 
 
 
 ```bash
   npm run build
-```
-and then
-```bash
   npm run prisma:all
-```
-and then
-```bash
   npm run start:all
 ```
 

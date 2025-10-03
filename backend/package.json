@@ -11,6 +11,7 @@
     "build:messages": "nest build messages",
     "build:gateway": "nest build gateway",
     "build": "npm run build:common && npm run build:users && npm run build:auth && npm run build:contacts && npm run build:messages && npm run build:gateway",
+
     "start:users": "nest start users",
     "start:users:dev": "nest start users --watch",
     "start:auth": "nest start auth",
@@ -21,12 +22,20 @@
     "start:messages:dev": "nest start messages --watch",
     "start:gateway": "nest start gateway",
     "start:gateway:dev": "nest start gateway --watch",
+
     "start:all": "concurrently \"npm run start:users:dev\" \"npm run start:auth:dev\" \"npm run start:contacts:dev\" \"npm run start:messages:dev\" \"npm run start:gateway:dev\"",
+
     "prisma:users": "npx prisma generate --schema=apps/users/prisma/schema.prisma",
     "prisma:auth": "npx prisma generate --schema=apps/auth/prisma/schema.prisma",
     "prisma:contacts": "npx prisma generate --schema=apps/contacts/prisma/schema.prisma",
     "prisma:messages": "npx prisma generate --schema=apps/messages/prisma/schema.prisma",
-    "prisma:all": "npm run prisma:users && npm run prisma:auth && npm run prisma:contacts && npm run prisma:messages"
+    "prisma:all": "npm run prisma:users && npm run prisma:auth && npm run prisma:contacts && npm run prisma:messages",
+
+    "prisma:migrate:users": "npx prisma migrate dev --schema=apps/users/prisma/schema.prisma",
+    "prisma:migrate:auth": "npx prisma migrate dev --schema=apps/auth/prisma/schema.prisma",
+    "prisma:migrate:contacts": "npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma",
+    "prisma:migrate:messages": "npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma",
+    "prisma:migrate:all": "npm run prisma:migrate:users && npm run prisma:migrate:auth && npm run prisma:migrate:contacts && npm run prisma:migrate:messages"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
