@@ -64,15 +64,7 @@ coverage/
 # ---------------------
 .idea/
 .vscode/
-# If you prefer to keep shared VSCode recommendations, comment-out the line above and use exceptions like:
-# .vscode/*
-# !.vscode/extensions.json
-# !.vscode/settings.json
 
-# ---------------------
-# Docker
-# ---------------------
-# Keep compose files tracked; ignore local override artifacts if any are generated
 *.pid
 
 # ---------------------
@@ -90,4 +82,5 @@ prisma/migrations/
 apps/**/prisma/migrations/
 # Prisma SQL migrations
 **/migrations/*.sql
+**/migrations/**/*.sql
 
