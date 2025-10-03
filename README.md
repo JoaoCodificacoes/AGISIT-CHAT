@@ -290,7 +290,7 @@ If migrations are not applied the first time, run:
 ## Frontend (minimal)
 Pages:
 - /register — create an account
-- /login — obtain a JWT (stored in localStorage for demo)
+- /login — obtain a JWT (stored in sessionStorage for demo)
 
 ## Local development (without Docker)
 You can also run each service locally (requires Node.js 20+, Postgres accessible and DATABASE_URL configured).

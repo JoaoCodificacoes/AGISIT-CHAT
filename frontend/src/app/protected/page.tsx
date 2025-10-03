@@ -12,7 +12,7 @@ export default function ProtectedPage() {
     const [toast, setToast] = useState<string | null>(null);
     const [toastVisible, setToastVisible] = useState(false);
 
-    const getToken = () => localStorage.getItem('token');
+    const getToken = () => sessionStorage.getItem('token');
 
     const fetchMe = async () => {
         const token = getToken();
@@ -42,7 +42,6 @@ export default function ProtectedPage() {
             console.error('[fetchContacts] Error:', err);
         }
     };
-
 
 
     const addContact = async (e: React.FormEvent) => {
@@ -75,7 +74,7 @@ export default function ProtectedPage() {
                 await fetchMe();
                 await fetchContacts();
             } catch {
-                localStorage.removeItem('token');
+                sessionStorage.removeItem('token');
                 router.replace('/login');
             } finally {
                 setLoading(false);
@@ -84,7 +83,7 @@ export default function ProtectedPage() {
     }, []);
 
     const logout = () => {
-        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
         router.replace('/');
     };
 

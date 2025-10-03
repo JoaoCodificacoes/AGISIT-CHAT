@@ -28,7 +28,7 @@ export default function ChatPage() {
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState<AuthUser | null>(null);
 
-    const getToken = () => (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    const getToken = () => (typeof window !== 'undefined' ? sessionStorage.getItem('token') : null);
 
     const loadUser = async () => {
         const token = getToken();

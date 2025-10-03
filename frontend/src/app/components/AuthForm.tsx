@@ -20,7 +20,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                 router.push('/login');
             } else {
                 const data = (await authApi.login(email, password)) as LoginResponse;
-                localStorage.setItem('token', data.access_token);
+                sessionStorage.setItem('token', data.access_token);
                 router.push('/protected');
             }
         } catch (e: any) {
