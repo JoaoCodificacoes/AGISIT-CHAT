@@ -29,13 +29,18 @@
     "prisma:auth": "npx prisma generate --schema=apps/auth/prisma/schema.prisma",
     "prisma:contacts": "npx prisma generate --schema=apps/contacts/prisma/schema.prisma",
     "prisma:messages": "npx prisma generate --schema=apps/messages/prisma/schema.prisma",
-    "prisma:all": "npm run prisma:users && npm run prisma:auth && npm run prisma:contacts && npm run prisma:messages",
+    "prisma:all": "npm run prisma:users && npm run prisma:contacts && npm run prisma:messages",
+
+    "prisma:reset:users": "npx prisma migrate reset --schema=apps/users/prisma/schema.prisma",
+    "prisma:reset:contacts": "npx prisma migrate reset --schema=apps/contacts/prisma/schema.prisma",
+    "prisma:reset:messages": "npx prisma migrate reset --schema=apps/messages/prisma/schema.prisma",
+    "prisma:reset:all": "npm run prisma:reset:users && npm run prisma:reset:contacts && npm run prisma:reset:messages",
 
     "prisma:migrate:users": "npx prisma migrate dev --schema=apps/users/prisma/schema.prisma",
     "prisma:migrate:auth": "npx prisma migrate dev --schema=apps/auth/prisma/schema.prisma",
     "prisma:migrate:contacts": "npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma",
     "prisma:migrate:messages": "npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma",
-    "prisma:migrate:all": "npm run prisma:migrate:users && npm run prisma:migrate:auth && npm run prisma:migrate:contacts && npm run prisma:migrate:messages"
+    "prisma:migrate:all": "npm run prisma:migrate:users && npm run prisma:migrate:contacts && npm run prisma:migrate:messages"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

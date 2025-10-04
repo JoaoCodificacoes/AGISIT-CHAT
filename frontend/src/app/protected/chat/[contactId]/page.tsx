@@ -6,7 +6,7 @@ import {messagesApi, authApi, usersApi} from '../../../../lib/api';
 
 interface Message {
     id: number;
-    userId: number;
+    senderId: number;
     contactId: number;
     content: string;
     createdAt: string;
@@ -92,7 +92,7 @@ export default function ChatPage() {
             }}>
                 {messages.length === 0 && <div style={{ color: '#FFFFFF' }}>No messages yet. Say hi!</div>}
                 {messages.map(m => {
-                    const isMine = m.userId === user.userId;
+                    const isMine = m.senderId === user.userId;
                     return (
                         <div key={m.id} style={{
                             alignSelf: isMine ? 'flex-end' : 'flex-start',

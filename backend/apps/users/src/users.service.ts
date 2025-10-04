@@ -16,4 +16,19 @@ export class UsersService {
   async findByEmail(email: string) {
     return this.prisma.user.findUnique({ where: { email } });
   }
+
+  async findById(id: number) {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  async findEmailById(id: number): Promise<string | null> {
+    const res = await this.prisma.user.findUnique({ where: { id }, select: { email: true } });
+    return res?.email ?? null;
+  }
+
+  async findIdByEmail(email: string): Promise<number | null> {
+    const res = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    return res?.id ?? null;
+  }
+
 }

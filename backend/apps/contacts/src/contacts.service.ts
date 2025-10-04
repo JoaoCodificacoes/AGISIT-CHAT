@@ -1,91 +1,111 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from './prisma/prisma.service';
+import {ConflictException, Inject, Injectable, NotFoundException} from '@nestjs/common';
+import {PrismaService} from './prisma/prisma.service';
+import {firstValueFrom} from "rxjs";
+import {UserDto} from "@common/dtos/user.dto";
 
 @Injectable()
 export class ContactsService {
-  constructor(private prisma: PrismaService) {}
-
-  async list(userId: number) {
-    const pairs = await this.prisma.contact.findMany({
-      where: { OR: [{ userAId: userId }, { userBId: userId }] },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        createdAt: true,
-        userAId: true,
-        userBId: true,
-        userA: { select: { email: true } },
-        userB: { select: { email: true } },
-      },
-    });
+  constructor(
+      private prisma: PrismaService,
+      @Inject('USERS_SERVICE') private readonly usersClient: any,
+  ) {}
 
 
-    //TODO: fix this
-    // @ts-ignore
-    return pairs.map(p => ({
-      id: p.id,
-      email: (p.userAId === userId ? p.userB.email : p.userA.email),
-      createdAt: p.createdAt,
-    }));
+  private async getUserByUserId(userId: number): Promise<UserDto | null> {
+      return firstValueFrom(
+          this.usersClient.send({ cmd: 'find_user_by_id' }, { id: userId }),
+      );
   }
 
-  async add(userId: number, email: string) {
-    // Ensure the target email belongs to a registered user before adding as a contact
-    const targetUser = await this.prisma.user.findUnique({ where: { email } });
-    if (!targetUser) {
-      throw new NotFoundException('Target email is not registered');
-    }
+  private async getUserByEmail(email: string): Promise<UserDto| null > {
+      return firstValueFrom(
+          this.usersClient.send({ cmd: 'find_user_by_email' }, { email }),
+      );
+  }
 
-    if (targetUser.id === userId) {
-      throw new ConflictException('Cannot add yourself as a contact');
-    }
-
-    const a = Math.min(userId, targetUser.id);
-    const b = Math.max(userId, targetUser.id);
-
-    try {
-      const c = await this.prisma.contact.create({
-        data: { userAId: a, userBId: b },
-        select: {
-          id: true,
-          createdAt: true,
-          userAId: true,
-          userBId: true,
-          userA: { select: { email: true } },
-          userB: { select: { email: true } },
-        },
-      });
-      return {
-        id: c.id,
-        email: (userId === c.userAId ? c.userB.email : c.userA.email),
-        createdAt: c.createdAt,
-      };
-    } catch (e: any) {
-      if (e?.code === 'P2002') {
-        // Already exists – fetch and return in the same shape
-        const existing = await this.prisma.contact.findFirst({
-          where: { userAId: a, userBId: b },
-          select: {
-            id: true,
-            createdAt: true,
-            userAId: true,
-            userBId: true,
-            userA: { select: { email: true } },
-            userB: { select: { email: true } },
-          },
+    async list(userId: number) {
+        const pairs = await this.prisma.contact.findMany({
+            where: { OR: [{ userAId: userId }, { userBId: userId }] },
+            orderBy: { createdAt: 'desc' },
+            select: {
+                id: true,
+                createdAt: true,
+                userAId: true,
+                userBId: true,
+            },
         });
-        if (!existing) throw new ConflictException('Contact already exists');
-        return {
-          id: existing.id,
-          email: (userId === existing.userAId ? existing.userB.email : existing.userA.email),
-          createdAt: existing.createdAt,
-        };
-      }
-      throw e;
-    }
-  }
 
-  async remove(userId: number, contactId: number) {
+        // Enrich with emails from Users service
+        const enriched = await Promise.all(
+            pairs.map(async (p) => {
+                const otherId = p.userAId === userId ? p.userBId : p.userAId;
+                const otherUser = await this.getUserByUserId(otherId);
+                if (!otherUser) {
+                    throw new NotFoundException('User not found');
+                }
+
+                return {
+                    id: p.id,
+                    email: otherUser.email,
+                    createdAt: p.createdAt,
+                };
+            }),
+        );
+
+        return enriched;
+    }
+
+    async add(userId: number, email: string) {
+        const targetUser = await this.getUserByEmail(email);
+        const user = await this.getUserByUserId(userId);
+
+        if (!targetUser) {
+            throw new NotFoundException('Target email is not registered');
+        }
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+        if (targetUser.id === userId) {
+            throw new ConflictException('Cannot add yourself as a contact');
+        }
+
+        const a = Math.min(userId, targetUser.id);
+        const b = Math.max(userId, targetUser.id);
+
+        try {
+            const c = await this.prisma.contact.create({
+                data: { userAId: a, userBId: b },
+                select: { id: true, createdAt: true, userAId: true, userBId: true },
+            });
+
+            return {
+                id: c.id,
+                email: userId === c.userAId ? targetUser.email : user.email,
+                createdAt: c.createdAt,
+            };
+        } catch (e: any) {
+            if (e?.code === 'P2002') {
+                const existing = await this.prisma.contact.findFirst({
+                    where: { userAId: a, userBId: b },
+                    select: { id: true, createdAt: true, userAId: true, userBId: true },
+                });
+
+                if (!existing) {
+                    throw new Error('Contact not found after creation');
+                }
+                return {
+                    id: existing.id,
+                    email: userId === existing.userAId ? targetUser.email : user.email,
+                    createdAt: existing.createdAt,
+                };
+            }
+            throw e;
+        }
+    }
+
+
+
+    async remove(userId: number, contactId: number) {
     const contact = await this.prisma.contact.findUnique({
       where: { id: contactId },
       select: { id: true, userAId: true, userBId: true },
@@ -99,4 +119,17 @@ export class ContactsService {
 
     return { message: 'Contact deleted successfully' };
   }
+
+  async findById(id: number) {
+      return this.prisma.contact.findUnique({
+          where: { id },
+          select: {
+              id: true,
+              createdAt: true,
+              userAId: true,
+              userBId: true,
+          },
+      });
+  }
+
 }

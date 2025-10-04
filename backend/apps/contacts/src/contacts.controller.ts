@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ContactsService } from './contacts.service';
+import {ContactDto} from "@common/dtos/contact.dto";
 
 @Controller()
 export class ContactsController {
@@ -19,5 +20,16 @@ export class ContactsController {
     @MessagePattern({ cmd: 'remove' })
     removeContact(@Payload() data: { userId: number; id: number }) {
         return this.contactsService.remove(data.userId, data.id);
+    }
+
+    @MessagePattern({ cmd: 'find_by_id'})
+    async findById(@Payload() data: { id: number }) {
+        const contact = await this.contactsService.findById(data.id);
+        if (!contact) return null;
+        const dto = new ContactDto();
+        dto.id = contact.id;
+        dto.userAId = contact.userAId;
+        dto.userBId = contact.userBId;
+        return dto;
     }
 }

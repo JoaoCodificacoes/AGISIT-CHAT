@@ -1,43 +1,19 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../../../node_modules/@prisma-messages/client"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-// TODO: I think this should only have 1 reference to contact but it stay like this for now
-model User {
-  id        Int       @id @default(autoincrement())
-  email     String    @unique
-  password  String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  contactsA Contact[] @relation("ContactUserA")
-  contactsB Contact[] @relation("ContactUserB")
-}
-
-model Contact {
-  id        Int       @id @default(autoincrement())
-  userAId   Int
-  userBId   Int
-  userA     User      @relation("ContactUserA", fields: [userAId], references: [id])
-  userB     User      @relation("ContactUserB", fields: [userBId], references: [id])
-  createdAt DateTime  @default(now())
-  messages  Message[]
-
-  @@unique([userAId, userBId])
+  url      = env("DATABASE_URL_MESSAGES")
 }
 
 model Message {
   id        Int      @id @default(autoincrement())
-  userId    Int // sender user id
+  senderId  Int
   contactId Int
   content   String
   createdAt DateTime @default(now())
 
-  contact Contact @relation(fields: [contactId], references: [id])
-
-  @@index([userId, contactId])
+  @@index([senderId, contactId])
 }
