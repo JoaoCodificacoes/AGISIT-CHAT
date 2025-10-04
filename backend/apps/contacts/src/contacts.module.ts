@@ -2,31 +2,25 @@ import { Module } from '@nestjs/common';
 import { ContactsService } from './contacts.service';
 import { ContactsController } from './contacts.controller';
 import { PrismaService } from './prisma/prisma.service';
-import {ClientsModule, Transport} from "@nestjs/microservices";
-import {ConfigModule, ConfigService} from "@nestjs/config";
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { CONFIG } from '@common/config';
+
+const clients = ClientsModule.register([
+    {
+        name: 'USERS_SERVICE',
+        transport: Transport.TCP,
+        options: {
+            host: CONFIG.USERS_HOST,
+            port: CONFIG.USERS_PORT,
+            retryAttempts: 5,
+            retryDelay: 3000,
+        },
+    },
+]);
 
 @Module({
-    providers: [ContactsService, PrismaService],
+    imports: [clients],
     controllers: [ContactsController],
-    imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        ClientsModule.registerAsync([
-            {
-                name: 'USERS_SERVICE',
-                imports: [ConfigModule],
-                inject: [ConfigService],
-                useFactory: (config: ConfigService) => ({
-                    transport: Transport.TCP,
-                    options: {
-                        host: 'localhost',
-                        port: 4001,
-                        retryAttempts: 5,
-                        retryDelay: 3000,
-                    },
-                }),
-            },
-        ]),
-    ],
-    exports: [ContactsService],
+    providers: [ContactsService, PrismaService],
 })
 export class ContactsModule {}

@@ -1,41 +1,33 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { AuthController } from "./auth.controller";
 import { JwtStrategy } from '@common/jwt.strategy';
+import { CONFIG } from '@common/config';
+
+const clients = ClientsModule.register([
+    {
+        name: 'USERS_SERVICE',
+        transport: Transport.TCP,
+        options: {
+            host: CONFIG.USERS_HOST,
+            port: CONFIG.USERS_PORT,
+            retryAttempts: 5,
+            retryDelay: 3000,
+        },
+    },
+]);
 
 @Module({
     imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        JwtModule.registerAsync({
-            imports: [ConfigModule],
-            inject: [ConfigService],
-            useFactory: (config: ConfigService) => ({
-                secret: config.get<string>('JWT_SECRET'),
-                signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN') || '15m' },
-            }),
+        JwtModule.register({
+            secret: CONFIG.JWT_SECRET,
+            signOptions: { expiresIn: CONFIG.JWT_EXPIRES_IN || '1h' },
         }),
-        ClientsModule.registerAsync([
-            {
-                name: 'USERS_SERVICE',
-                imports: [ConfigModule],
-                inject: [ConfigService],
-                useFactory: (config: ConfigService) => ({
-                    transport: Transport.TCP,
-                    options: {
-                        host: 'localhost',
-                        port: 4001,
-                        retryAttempts: 5,
-                        retryDelay: 3000,
-                    },
-                }),
-            },
-        ]),
+        clients,
     ],
-    providers: [AuthService, JwtStrategy],
-    exports: [AuthService],
     controllers: [AuthController],
+    providers: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

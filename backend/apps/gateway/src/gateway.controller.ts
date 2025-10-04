@@ -1,38 +1,58 @@
-import { Controller, Get, Post, Delete, Param, Body, Req, UseGuards} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, Req, UseGuards, OnModuleInit, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { Inject } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { firstValueFrom } from 'rxjs';
-import {CreateContactDto} from "@common/dtos/create-contact.dto";
+import { CreateContactDto } from '@common/dtos/create-contact.dto';
 
 @Controller()
-export class GatewayController {
+export class GatewayController implements OnModuleInit {
+    private readonly logger = new Logger(GatewayController.name);
+
     constructor(
         @Inject('AUTH_SERVICE') private readonly authClient: ClientProxy,
         @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
         @Inject('MESSAGES_SERVICE') private readonly messagesClient: ClientProxy,
     ) {}
 
+    async onModuleInit() {
+        this.logger.log('Connecting to microservices...');
+        await this.authClient.connect()
+            .then(() => console.log('Auth client connected'))
+            .catch(err => console.error('Auth client failed to connect', err));
+        await this.contactsClient.connect();
+        await this.messagesClient.connect();
+        this.logger.log('Microservices connected!');
+    }
+
     // Auth endpoints
     @UseGuards(AuthGuard('jwt'))
     @Get('auth/me')
     me(@Req() req: any) {
+        this.logger.log(`GET /auth/me called for userId=${req.user.userId}`);
         return { email: req.user.email, userId: req.user.sub || req.user.userId };
     }
 
     @Post('auth/login')
     async login(@Body() body: any) {
-        return firstValueFrom(this.authClient.send({ cmd: 'login' }, body));
+        this.logger.log(`POST /auth/login called with body=${JSON.stringify(body)}`);
+        const result = await firstValueFrom(this.authClient.send({ cmd: 'login' }, body));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @Post('auth/register')
     async register(@Body() body: any) {
-        return firstValueFrom(this.authClient.send({ cmd: 'register' }, body));
+        this.logger.log(`POST /auth/register called with body=${JSON.stringify(body)}`);
+        const result = await firstValueFrom(this.authClient.send({ cmd: 'register' }, body));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Post('auth/logout')
     logout(@Req() req: any) {
+        this.logger.log(`POST /auth/logout called for userId=${req.user.userId}`);
         return { loggedOut: true };
     }
 
@@ -40,41 +60,60 @@ export class GatewayController {
     @UseGuards(AuthGuard('jwt'))
     @Get('contacts')
     async listContacts(@Req() req: any) {
-        return firstValueFrom(this.contactsClient.send({ cmd: 'list' }, { userId: req.user.userId }));
+        this.logger.log(`GET /contacts called for userId=${req.user.userId}`);
+        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'list' }, { userId: req.user.userId }));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Post('contacts')
     async addContact(@Req() req: any, @Body() body: CreateContactDto) {
-        return firstValueFrom(this.contactsClient.send({ cmd: 'add' }, { userId: req.user.userId, ...body }));
+        this.logger.log(`POST /contacts called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
+        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'add' }, { userId: req.user.userId, ...body }));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Delete('contacts/:id')
     async removeContact(@Req() req: any, @Param('id') id: string) {
-        return firstValueFrom(this.contactsClient.send({ cmd: 'remove' }, { userId: req.user.userId, id: Number(id) }));
+        this.logger.log(`DELETE /contacts/${id} called for userId=${req.user.userId}`);
+        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'remove' }, { userId: req.user.userId, id: Number(id) }));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     // Messages
     @UseGuards(AuthGuard('jwt'))
     @Get('messages/:contactId')
     async listMessages(@Req() req: any, @Param('contactId') contactId: string) {
-        return firstValueFrom(this.messagesClient.send({ cmd: 'list' }, { userId: req.user.userId, contactId: Number(contactId) }));
+        this.logger.log(`GET /messages/${contactId} called for userId=${req.user.userId}`);
+        const result = await firstValueFrom(this.messagesClient.send({ cmd: 'list' }, { userId: req.user.userId, contactId: Number(contactId) }));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Post('messages')
     async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
-        return firstValueFrom(this.messagesClient.send({ cmd: 'send' }, { userId: req.user.userId, ...body }));
+        this.logger.log(`POST /messages called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
+        const result = await firstValueFrom(this.messagesClient.send({ cmd: 'send' }, { userId: req.user.userId, ...body }));
+        this.logger.log(`Response: ${JSON.stringify(result)}`);
+        return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Get('users/me')
     async getMe(@Req() req: any) {
-        const user = await firstValueFrom(
-            this.authClient.send({ cmd: 'me' }, { userId: req.user.userId, email: req.user.email, createdAt: req.user.createdAt })
-        );
-        return user; // returns { id, email, createdAt } for frontend
+        this.logger.log(`GET /users/me called for userId=${req.user.userId}`);
+        const payload = { userId: req.user.userId, email: req.user.email };
+        this.logger.log(`Sending payload to authClient: ${JSON.stringify(payload)}`);
+        const user = await firstValueFrom(this.authClient.send({ cmd: 'me' }, payload));
+        this.logger.log(`Response: ${JSON.stringify(user)}`);
+        return user;
     }
 
+
 }
+

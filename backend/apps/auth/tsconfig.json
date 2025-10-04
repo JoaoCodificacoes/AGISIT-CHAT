@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../dist/apps/users",
+    "outDir": "../../dist/apps/auth",
     "module": "commonjs",
     "target": "es2017",
     "strict": true,
