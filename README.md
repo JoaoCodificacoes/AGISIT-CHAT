@@ -1,4 +1,16 @@
 # agisit25-g28
+## HOW TO RUN WITH DOCKER PROD
+you might have to init migrations  i forgot the commands but something like this then something else
+
+```bash
+npm run prisma:migrate:all
+```
+
+```bash
+docker compose down -v
+docker compose build
+docker compose up
+```
 
 
 ## HOW TO RUN ONLY LOCALLY FOR NOW (DOCKER NOT SUPPORTED) TODO
