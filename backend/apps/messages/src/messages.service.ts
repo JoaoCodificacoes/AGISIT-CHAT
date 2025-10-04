@@ -12,7 +12,7 @@ export class MessagesService {
 
     private async validateContact(userId: number, contactId: number) {
         const contact = await firstValueFrom(
-            this.contactsClient.send({ cmd: 'find_by_id' }, { contactId }),
+            this.contactsClient.send({ cmd: 'find_by_id' }, { id: contactId }),
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
