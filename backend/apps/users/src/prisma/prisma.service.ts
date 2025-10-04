@@ -6,7 +6,7 @@ import { CONFIG } from '@common/config';
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
     constructor() {
         // Make sure DATABASE_URL is set before PrismaClient reads it
-        process.env.DATABASE_URL = CONFIG.DATABASE_URL;
+        process.env.DATABASE_URL_USERS = CONFIG.USERS_DB_URL;
         super(); // now PrismaClient will use the correct URL
     }
 

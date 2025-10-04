@@ -22,17 +22,19 @@ WORKDIR /backend
 COPY package*.json ./
 RUN npm ci
 
-# Copy built libs from libs-builder stage
+
 COPY --from=libs-builder backend/dist/libs ./dist/libs
 
 
-# Copy the contacts microservice source
+
 COPY apps/messages ./apps/messages
 COPY nest-cli.json ./nest-cli.json
 COPY tsconfig.json ./tsconfig.json
 
+RUN npm run prisma:messages
 
 RUN npm run build:messages
+
 
 # ---------- Runtime Stage ----------
 FROM node:20-alpine AS runner
@@ -41,10 +43,9 @@ WORKDIR /backend
 COPY package*.json ./
 RUN npm ci --only=production
 
-COPY apps/messages/prisma ./apps/messages/prisma
-RUN npm run prisma:messages
 
 # Copy compiled service and prebuilt libs
 COPY --from=builder backend/dist ./dist
+COPY --from=builder /backend/node_modules/@prisma-messages/client ./node_modules/@prisma-messages/client
 
 CMD ["node", "dist/apps/messages/main.js"]

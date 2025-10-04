@@ -1,18 +1,52 @@
-
 services:
-  db:
+  # === DATABASES ===
+  db-users:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: users
+      POSTGRES_DB: users
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_users_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U users"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db-messages:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: messages
+      POSTGRES_PASSWORD: messages
+      POSTGRES_DB: messages
+    volumes:
+      - db_messages_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U messages"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db-contacts:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: contacts
+      POSTGRES_PASSWORD: contacts
+      POSTGRES_DB: contacts
+    volumes:
+      - db_contacts_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contacts"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -20,16 +54,23 @@ services:
   migration:
     build:
       context: ./backend
-      dockerfile: ./Dockerfile.migration
+      dockerfile: Dockerfile.migration
     env_file:
       - ./.env
     environment:
       NODE_ENV: docker
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL_USERS: postgresql://users:users@db-users:5432/users_db
+      DATABASE_URL_CONTACTS: postgresql://contacts:contacts@db-contacts:5432/contacts_db
+      DATABASE_URL_MESSAGES: postgresql://messages:messages@db-messages:5432/messages_db
     depends_on:
-      db:
+      db-users:
+        condition: service_healthy
+      db-contacts:
+        condition: service_healthy
+      db-messages:
         condition: service_healthy
 
+  # === MICROSERVICES ===
   users:
     build:
       context: ./backend
@@ -38,14 +79,16 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db
+      DB_HOST: db-users
+      DB_PORT: 5432
+      DB_USER: users
+      DB_PASSWORD: users
+      DB_NAME: users
     ports:
       - "${USERS_PORT}:${USERS_PORT}"
     depends_on:
-      db:
+      db-users:
         condition: service_healthy
-      migration:
-        condition: service_completed_successfully
 
   auth:
     build:
@@ -55,12 +98,9 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db
     ports:
       - "${AUTH_PORT}:${AUTH_PORT}"
     depends_on:
-      db:
-        condition: service_healthy
       users:
         condition: service_started
 
@@ -72,16 +112,18 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db
+      DB_HOST: db-contacts
+      DB_PORT: 5432
+      DB_USER: contacts
+      DB_PASSWORD: contacts
+      DB_NAME: contacts
     ports:
       - "${CONTACTS_PORT}:${CONTACTS_PORT}"
     depends_on:
-      db:
+      db-contacts:
         condition: service_healthy
       users:
         condition: service_started
-      migration:
-        condition: service_completed_successfully
 
   messages:
     build:
@@ -91,14 +133,16 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db
+      DB_HOST: db-messages
+      DB_PORT: 5432
+      DB_USER: messages
+      DB_PASSWORD: messages
+      DB_NAME: messages
     ports:
       - "${MESSAGES_PORT}:${MESSAGES_PORT}"
     depends_on:
-      db:
+      db-messages:
         condition: service_healthy
-      migration:
-        condition: service_completed_successfully
 
   gateway:
     build:
@@ -108,7 +152,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     depends_on:
@@ -135,4 +178,6 @@ services:
         condition: service_started
 
 volumes:
-  db_data:
+  db_users_data:
+  db_messages_data:
+  db_contacts_data:

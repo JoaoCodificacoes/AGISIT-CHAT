@@ -31,7 +31,7 @@ COPY apps/contacts ./apps/contacts
 COPY nest-cli.json ./nest-cli.json
 COPY tsconfig.json ./tsconfig.json
 
-
+RUN npm run prisma:contacts
 RUN npm run build:contacts
 
 # ---------- Runtime Stage ----------
@@ -41,10 +41,9 @@ WORKDIR /backend
 COPY package*.json ./
 RUN npm ci --only=production
 
-COPY apps/contacts/prisma ./apps/contacts/prisma
-RUN npm run prisma:contacts
 
 # Copy compiled service and prebuilt libs
 COPY --from=builder backend/dist ./dist
+COPY --from=builder /backend/node_modules/@prisma-contacts/client ./node_modules/@prisma-contacts/client
 
 CMD ["node", "dist/apps/contacts/main.js"]

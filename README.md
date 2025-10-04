@@ -3,6 +3,7 @@
 you might have to init migrations  i forgot the commands but something like this then something else
 
 ```bash
+npm run prisma:reset:all
 npm run prisma:migrate:all
 ```
 

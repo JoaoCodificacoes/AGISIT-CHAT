@@ -24,12 +24,20 @@ export class ContactsController {
 
     @MessagePattern({ cmd: 'find_by_id'})
     async findById(@Payload() data: { id: number }) {
+        console.log('[Contacts] findById payload:', data);
+        console.log('[Contacts] findById id:', data.id);
+
         const contact = await this.contactsService.findById(data.id);
         if (!contact) return null;
+
         const dto = new ContactDto();
         dto.id = contact.id;
         dto.userAId = contact.userAId;
         dto.userBId = contact.userBId;
+
+        console.log('[Contacts] ContactDto:', dto);
         return dto;
     }
+
+
 }

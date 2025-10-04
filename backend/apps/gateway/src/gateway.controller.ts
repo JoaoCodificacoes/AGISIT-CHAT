@@ -25,7 +25,7 @@ export class GatewayController implements OnModuleInit {
         this.logger.log('Microservices connected!');
     }
 
-    // Auth endpoints
+
     @UseGuards(AuthGuard('jwt'))
     @Get('auth/me')
     me(@Req() req: any) {

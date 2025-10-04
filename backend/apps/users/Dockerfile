@@ -31,7 +31,7 @@ COPY apps/users ./apps/users
 COPY nest-cli.json ./nest-cli.json
 COPY tsconfig.json ./tsconfig.json
 
-
+RUN npm run prisma:users
 RUN npm run build:users
 
 # ---------- Runtime Stage ----------
@@ -41,10 +41,9 @@ WORKDIR /backend
 COPY package*.json ./
 RUN npm ci --only=production
 
-COPY apps/users/prisma ./apps/users/prisma
-RUN npm run prisma:users
 
 # Copy compiled service and prebuilt libs
 COPY --from=builder backend/dist ./dist
+COPY --from=builder /backend/node_modules/@prisma-users/client ./node_modules/@prisma-users/client
 
 CMD ["node", "dist/apps/users/main.js"]
