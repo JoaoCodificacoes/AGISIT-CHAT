@@ -14,7 +14,6 @@ RUN npm ci --only=production
 RUN npm install prisma --save-dev
 # Copy all Prisma schemas and migrations
 COPY apps/users/prisma ./apps/users/prisma
-COPY apps/auth/prisma ./apps/auth/prisma
 COPY apps/contacts/prisma ./apps/contacts/prisma
 COPY apps/messages/prisma ./apps/messages/prisma
 CMD ["npm", "run", "prisma:deploy:all"]

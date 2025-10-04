@@ -55,7 +55,7 @@ export const CONFIG = {
     MESSAGES_HOST: messagesHost,
 
     // Database
-    DATABASE_URL: process.env.DATABASE_URL ||
+    DATABASE_URL:
         `postgres://${getRequiredEnvVar('POSTGRES_USER')}:${getRequiredEnvVar('POSTGRES_PASSWORD')}@${dbHost}:5432/${getRequiredEnvVar('POSTGRES_DB')}`,
 
 

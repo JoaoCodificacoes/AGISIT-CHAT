@@ -6,6 +6,13 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '@common/jwt.strategy';
 import { CONFIG } from '@common/config';
 
+console.log('Gateway microservices config:');
+console.log('AUTH_SERVICE', CONFIG.AUTH_HOST, CONFIG.AUTH_PORT);
+console.log('USERS_SERVICE', CONFIG.USERS_HOST, CONFIG.USERS_PORT);
+console.log('CONTACTS_SERVICE', CONFIG.CONTACTS_HOST, CONFIG.CONTACTS_PORT);
+console.log('MESSAGES_SERVICE', CONFIG.MESSAGES_HOST, CONFIG.MESSAGES_PORT);
+
+
 const microservices = ClientsModule.register([
     {
         name: 'AUTH_SERVICE',

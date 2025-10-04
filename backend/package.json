@@ -33,7 +33,7 @@
     "prisma:migrate:users": "npx prisma migrate dev --schema=apps/users/prisma/schema.prisma",
     "prisma:migrate:contacts": "npx prisma migrate dev --schema=apps/contacts/prisma/schema.prisma",
     "prisma:migrate:messages": "npx prisma migrate dev --schema=apps/messages/prisma/schema.prisma",
-    "prisma:migrate:all": "npm run prisma:migrate:users && npm run prisma:migrate:auth && npm run prisma:migrate:contacts && npm run prisma:migrate:messages",
+    "prisma:migrate:all": "npm run prisma:migrate:users && npm run prisma:migrate:contacts && npm run prisma:migrate:messages",
 
     "prisma:deploy:users": "npx prisma migrate deploy --schema=apps/users/prisma/schema.prisma",
     "prisma:deploy:contacts": "npx prisma migrate deploy --schema=apps/contacts/prisma/schema.prisma",
