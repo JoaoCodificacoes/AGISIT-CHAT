@@ -12,26 +12,103 @@ services:
     ports:
       - "5432:5432"
 
-  backend:
-    build: ./backend
+  users:
+    build:
+      context: ./backend
+      dockerfile: ./apps/users/Dockerfile
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+      DB_HOST: db
+    ports:
+      - "${USERS_PORT}:${USERS_PORT}"
     depends_on:
       - db
+
+  auth:
+    build:
+      context: ./backend
+      dockerfile: ./apps/auth/Dockerfile
+    env_file:
+      - ./.env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
-      PORT: ${PORT}
+      NODE_ENV: docker
+      DB_HOST: db
     ports:
-      - "3001:3001"
+      - "${AUTH_PORT}:${AUTH_PORT}"
+    depends_on:
+      - db
+      - users
+
+  contacts:
+    build:
+      context: ./backend
+      dockerfile: ./apps/contacts/Dockerfile
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+      DB_HOST: db
+    ports:
+      - "${CONTACTS_PORT}:${CONTACTS_PORT}"
+    depends_on:
+      - db
+
+  messages:
+    build:
+      context: ./backend
+      dockerfile: ./apps/messages/Dockerfile
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+      DB_HOST: db
+    ports:
+      - "${MESSAGES_PORT}:${MESSAGES_PORT}"
+    depends_on:
+      - db
+
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: ./apps/gateway/Dockerfile
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+      DB_HOST: db
+    ports:
+      - "${GATEWAY_PORT}:${GATEWAY_PORT}"
+    depends_on:
+      - users
+      - auth
+      - contacts
+      - messages
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+    env_file:
+      - ./.env
     environment:
-      NEXT_PUBLIC_API_BASE: http://localhost:3001
+      NEXT_PUBLIC_API_BASE: http://localhost:${GATEWAY_PORT}
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      - gateway
+  migration:
+    build:
+      context: ./backend
+      dockerfile: ./Dockerfile.migration
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+    depends_on:
+      - db
+
 
 volumes:
   db_data:

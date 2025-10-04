@@ -21,7 +21,7 @@ export class UsersController {
     @MessagePattern({ cmd: 'me' })
     async me(@Payload() data: { userId: number; email: string; createdAt: string }) {
         return {
-            id: data.userId,         // frontend expects `id`
+            id: data.userId,
             email: data.email,
             createdAt: data.createdAt,
         };

@@ -19,6 +19,7 @@ docker still works
 
 If changes to Schema or first time do
 ```bash
+  npm install
 cd backend/
 npm run prisma:migrate:all
 ```
@@ -26,9 +27,11 @@ else
 
 
 ```bash
+  npm install
   npm run build
   npm run prisma:all
   npm run start:all
+  npm run prisma:migrate:all
 ```
 
 

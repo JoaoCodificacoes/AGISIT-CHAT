@@ -1,8 +1,20 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { CONFIG } from '@common/config';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  async onModuleInit() { await this.$connect(); }
-  async onModuleDestroy() { await this.$disconnect(); }
+    constructor() {
+        // Make sure DATABASE_URL is set before PrismaClient reads it
+        process.env.DATABASE_URL = CONFIG.DATABASE_URL;
+        super(); // now PrismaClient will use the correct URL
+    }
+
+    async onModuleInit() {
+        await this.$connect();
+    }
+
+    async onModuleDestroy() {
+        await this.$disconnect();
+    }
 }

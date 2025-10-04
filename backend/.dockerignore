@@ -5,7 +5,7 @@ out
 coverage
 .git
 .gitignore
-Dockerfile
+Dockerfile.migration
 Dockerfile.*
 README.md
 npm-debug.log*

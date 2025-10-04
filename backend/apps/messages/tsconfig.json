@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../dist/messages/users",
+    "outDir": "../../dist/apps/messages",
     "module": "commonjs",
     "target": "es2017",
     "strict": true,
