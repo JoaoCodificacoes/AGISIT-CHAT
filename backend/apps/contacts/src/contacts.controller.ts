@@ -20,4 +20,9 @@ export class ContactsController {
     removeContact(@Payload() data: { userId: number; id: number }) {
         return this.contactsService.remove(data.userId, data.id);
     }
+
+    @MessagePattern({ cmd: 'get_contact_by_id' })
+    getContact(@Payload() data: { contactId: number }){
+        return this.contactsService.get(data.contactId)
+    }
 }
