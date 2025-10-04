@@ -1,11 +1,17 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {ConflictException, Inject, Injectable, NotFoundException} from '@nestjs/common';
 import { PrismaService } from './prisma/prisma.service';
+import {ClientProxy} from "@nestjs/microservices";
+import {firstValueFrom} from "rxjs";
 
 @Injectable()
 export class ContactsService {
-  constructor(private prisma: PrismaService) {}
+    constructor(
+        private prisma: PrismaService,
+        @Inject('USERS_SERVICE') private usersClient: ClientProxy
+    ) {}
 
-  async list(userId: number) {
+
+    async list(userId: number) {
     const pairs = await this.prisma.contact.findMany({
       where: { OR: [{ userAId: userId }, { userBId: userId }] },
       orderBy: { createdAt: 'desc' },
@@ -30,11 +36,12 @@ export class ContactsService {
   }
 
   async add(userId: number, email: string) {
-    // Ensure the target email belongs to a registered user before adding as a contact
-    const targetUser = await this.prisma.user.findUnique({ where: { email } });
-    if (!targetUser) {
-      throw new NotFoundException('Target email is not registered');
-    }
+      const targetUser = await firstValueFrom(
+          this.usersClient.send({ cmd: 'find_user_by_email' }, { email })
+      );
+
+      if (!targetUser) throw new NotFoundException('Target email is not registered');
+
 
     if (targetUser.id === userId) {
       throw new ConflictException('Cannot add yourself as a contact');
