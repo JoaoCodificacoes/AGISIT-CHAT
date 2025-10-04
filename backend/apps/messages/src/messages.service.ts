@@ -1,18 +1,19 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
-import { PrismaService } from './prisma/prisma.service';
+import {Injectable, NotFoundException, Inject} from '@nestjs/common';
+import {ClientProxy} from '@nestjs/microservices';
+import {firstValueFrom} from 'rxjs';
+import {PrismaService} from './prisma/prisma.service';
 
 @Injectable()
 export class MessagesService {
     constructor(
         private prisma: PrismaService,
         @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
-    ) {}
+    ) {
+    }
 
     private async validateContact(userId: number, contactId: number) {
         const contact = await firstValueFrom(
-            this.contactsClient.send({ cmd: 'find_by_id' }, { id: contactId }),
+            this.contactsClient.send({cmd: 'find_by_id'}, {id: contactId}),
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
@@ -27,8 +28,8 @@ export class MessagesService {
         await this.validateContact(userId, contactId);
 
         const msg = await this.prisma.message.create({
-            data: { senderId: userId, contactId, content },
-            select: { id: true, senderId: true, contactId: true, content: true, createdAt: true },
+            data: {senderId: userId, contactId, content},
+            select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
         });
 
         return msg;
@@ -38,9 +39,9 @@ export class MessagesService {
         await this.validateContact(userId, contactId);
 
         return this.prisma.message.findMany({
-            where: { contactId },
-            orderBy: { createdAt: 'asc' },
-            select: { id: true, senderId: true, contactId: true, content: true, createdAt: true },
+            where: {contactId},
+            orderBy: {createdAt: 'asc'},
+            select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
         });
     }
 }

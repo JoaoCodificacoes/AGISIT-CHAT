@@ -1,10 +1,13 @@
 # agisit25-g28
 ## HOW TO RUN WITH DOCKER PROD
+
 you might have to init migrations  i forgot the commands but something like this then something else
 
+ALSO IF U CHANGE SCHEMA DO THIS THEN COMMIT
+
 ```bash
-npm run prisma:reset:all
 npm run prisma:migrate:all
+npm run prisma:reset:all
 ```
 
 ```bash
