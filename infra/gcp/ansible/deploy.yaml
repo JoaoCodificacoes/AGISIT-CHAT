@@ -1,0 +1,140 @@
+# file: ansible-gcp-servers-setup-all.yml
+# Deploy backend microservices (including gateway) and frontend using Docker
+# Critical setup on all servers
+
+# ---------- First Play: Critical configuration on all servers ----------
+- hosts: all
+  gather_facts: no
+  remote_user: ubuntu
+  become: no
+  become_method: sudo
+  tags: system
+
+  pre_tasks:
+    - name: Remove require tty
+      lineinfile:
+        regexp: "requiretty"
+        dest: /etc/sudoers.d/os_defaults
+        state: absent
+      tags: system
+    - name: Allow passwordless sudo for ADMIN group
+      lineinfile:
+        dest: /etc/sudoers
+        state: present
+        regexp: '^%ADMIN ALL='
+        line: '%ADMIN ALL=(ALL) NOPASSWD: ALL'
+        validate: /usr/sbin/visudo -cf %s
+      tags: system
+
+---
+
+# ---------- Second Play: Install Docker on all servers ----------
+- hosts: all
+  gather_facts: no
+  remote_user: ubuntu
+  become: yes
+
+  tasks:
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker is running
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+---
+
+# ---------- Third Play: Deploy backend microservices ----------
+- hosts: backend
+  gather_facts: no
+  remote_user: ubuntu
+  become: no
+
+  vars:
+    backend_root: "{{ playbook_dir }}/../../backend"
+    microservice: "{{ inventory_hostname }}"
+    dest_root: "/tmp/ansible-test"
+
+  tasks:
+    - name: Create service directory on local host
+      file:
+        path: "{{ dest_root }}/{{ microservice }}/backend"
+        state: directory
+        mode: 0755
+
+    - name: Copy microservice app folder
+      copy:
+        src: "{{ backend_root }}/apps/{{ microservice }}"
+        dest: "{{ dest_root }}/{{ microservice }}/backend/apps/{{ microservice }}"
+        mode: 0755
+
+    - name: Copy shared libs
+      copy:
+        src: "{{ backend_root }}/libs"
+        dest: "{{ dest_root }}/{{ microservice }}/backend/libs"
+        mode: 0755
+
+    - name: Copy root configs (package.json, tsconfig.json, nest-cli.json)
+      copy:
+        src: "{{ item.src }}"
+        dest: "{{ dest_root }}/{{ microservice }}/backend/{{ item.dest }}"
+        mode: 0644
+      loop:
+        - { src: "{{ backend_root }}/package.json", dest: "package.json" }
+        - { src: "{{ backend_root }}/package-lock.json", dest: "package-lock.json" }
+        - { src: "{{ backend_root }}/tsconfig.json", dest: "tsconfig.json" }
+        - { src: "{{ backend_root }}/nest-cli.json", dest: "nest-cli.json" }
+
+    - name: Run current microservice with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ dest_root }}/{{ microservice }}"
+        state: present
+        services:
+          - "{{ microservice }}"
+        build: yes
+
+---
+
+# ---------- Fourth Play: Deploy frontend ----------
+- hosts: frontend
+  gather_facts: no
+  remote_user: ubuntu
+  become: no
+
+  vars:
+    frontend_root: "{{ playbook_dir }}/../../frontend"
+    dest_root: "/tmp/ansible-test"
+
+  tasks:
+    - name: Create frontend directory
+      file:
+        path: "{{ dest_root }}/frontend"
+        state: directory
+        mode: 0755
+
+    - name: Copy frontend source
+      copy:
+        src: "{{ frontend_root }}"
+        dest: "{{ dest_root }}/frontend"
+        mode: 0755
+
+    - name: Build Docker image for frontend
+      docker_image:
+        path: "{{ dest_root }}/frontend"
+        name: frontend
+        tag: latest
+        state: present
+
+    - name: Run Docker container for frontend
+      docker_container:
+        name: frontend
+        image: frontend:latest
+        state: started
+        restart_policy: always
+        ports:
+          - "80:3000"
