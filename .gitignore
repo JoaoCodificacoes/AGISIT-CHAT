@@ -73,3 +73,4 @@ coverage/
 .sass-cache/
 .cache/
 .parcel-cache/
+infra/gcp/*.json
