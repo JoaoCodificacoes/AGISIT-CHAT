@@ -17,7 +17,7 @@ docker compose up
 ```
 
 
-## HOW TO RUN ONLY LOCALLY FOR NOW (DOCKER NOT SUPPORTED) TODO
+## HOW TO RUN ONLY LOCALLY FOR NOW  // PROBABLY WRONG SETUP
 
 **DB:**
 docker still works

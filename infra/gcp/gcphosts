@@ -1,0 +1,36 @@
+# file: gcphosts
+
+
+
+#TODO FILL THE IPS
+
+# === Databases ===
+[db]
+db-users       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+db-contacts    ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+db-messages    ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+
+# === Backend microservices ===
+[backend]
+users          ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+auth           ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+contacts       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+messages       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+
+# === Gateway ===
+[gateway]
+gateway        ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+
+# === Frontend ===
+[frontend]
+frontend       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+
+# === Groups for combined operations ===
+[all-backend:children]
+db
+backend
+gateway
+
+[all:children]
+all-backend
+frontend
