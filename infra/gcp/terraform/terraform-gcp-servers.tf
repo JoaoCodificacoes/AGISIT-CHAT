@@ -27,8 +27,7 @@ resource "google_compute_instance" "worker" {
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${file("/root/.ssh/id_rsa.pub")}"
-  }
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"  }
   tags = ["cluster", "worker"]
 }
 
@@ -54,8 +53,7 @@ resource "google_compute_instance" "master" {
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${file("/root/.ssh/id_rsa.pub")}"
-  }
+    ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"  }
 
   tags = ["cluster", "master"]
 }
