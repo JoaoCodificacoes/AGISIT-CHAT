@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {messagesApi, authApi, usersApi} from '../../../../lib/api';
+import { useSocket } from "../../../components/SocketProvider";
 
 interface Message {
     id: number;
@@ -27,6 +28,8 @@ export default function ChatPage() {
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState<AuthUser | null>(null);
+
+    const socket = useSocket();
 
     const getToken = () => (typeof window !== 'undefined' ? sessionStorage.getItem('token') : null);
 
@@ -54,6 +57,31 @@ export default function ChatPage() {
         await loadMessages();
     };
 
+    // TODO maybe this is not needed in our context, we fetch the message, we dont reload to receive new ones
+    /*
+    const sendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!input.trim()) return;
+
+        if (socket) {
+            socket.emit("message:send", {
+                contactId,
+                content: input.trim(),
+            });
+            return;
+        }
+
+        // There is no need for the
+        const token = getToken();
+        if (!token) return;
+
+        await messagesApi.send(token, contactId, input.trim());
+        setInput('');
+        await loadMessages();
+    };
+    */
+
     useEffect(() => {
         if (!contactId) return;
         (async () => {
@@ -67,6 +95,18 @@ export default function ChatPage() {
             }
         })();
     }, [contactId]);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        socket.on("message:new", (msg) => {
+            setMessages((prev) => [...prev, msg]); // TODO maybe verify if messages id are different to avoid duplicates
+        });
+
+        return () => {
+            socket?.off("message:new");
+        };
+    }, [socket]);
 
     if (!contactId) return <div className="card" style={{ margin: '40px auto', maxWidth: 720 }}>Invalid contact</div>;
     if (loading || !user) return <p>Loading…</p>;
