@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {authApi, contactsApi} from "../../lib/api";
+import { useSocket } from "../components/SocketProvider";
 
 export default function ProtectedPage() {
     const router = useRouter();
@@ -12,6 +13,8 @@ export default function ProtectedPage() {
     const [toast, setToast] = useState<string | null>(null);
     const [toastVisible, setToastVisible] = useState(false);
 
+    const socket = useSocket();
+
     const getToken = () => sessionStorage.getItem('token');
 
     const fetchMe = async () => {
@@ -20,6 +23,12 @@ export default function ProtectedPage() {
             console.log('[fetchMe] No token, redirecting to login');
             return router.replace('/login');
         }
+
+        if (!socket) {
+            console.log('[fetchMe] No socket, redirecting to login');
+            return router.replace('/login');
+        }
+
         console.log('[fetchMe] Calling authApi.me with token:', token);
         try {
             const data = await authApi.me(token);
