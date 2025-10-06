@@ -93,7 +93,8 @@
     - name: Run current microservice with Docker Compose
       community.docker.docker_compose_v2:
         project_src: "{{ dest_root }}/{{ microservice }}"
-        state: present
+        files:
+          - docker-compose.yml
         services:
           - "{{ microservice }}"
         build: yes
