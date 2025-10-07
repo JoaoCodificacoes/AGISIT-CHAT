@@ -20,7 +20,7 @@ import { JwtService } from '@nestjs/jwt';
 })
 export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { // TODO maybe get better name for this class and file
     @WebSocketServer()
-    server!: Server; // This will be initialized by the framework // TODO this can be incorrect, test it
+    server!: Server; // This will be initialized by the framework
 
     private onlineUsers: Map<number, string> = new Map();
 

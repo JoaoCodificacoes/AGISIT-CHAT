@@ -51,6 +51,21 @@ services:
       timeout: 5s
       retries: 5
 
+  # === REDIS ===
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # === MIGRATIONS ===
   migration:
     build:
       context: ./backend
@@ -84,10 +99,13 @@ services:
       DB_USER: users
       DB_PASSWORD: users
       DB_NAME: users
+      REDIS_URL: redis://redis:6379
     ports:
       - "${USERS_PORT}:${USERS_PORT}"
     depends_on:
       db-users:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   auth:
@@ -117,6 +135,7 @@ services:
       DB_USER: contacts
       DB_PASSWORD: contacts
       DB_NAME: contacts
+      REDIS_URL: redis://redis:6379
     ports:
       - "${CONTACTS_PORT}:${CONTACTS_PORT}"
     depends_on:
@@ -124,6 +143,8 @@ services:
         condition: service_healthy
       users:
         condition: service_started
+      redis:
+        condition: service_healthy
 
   messages:
     build:
@@ -138,10 +159,13 @@ services:
       DB_USER: messages
       DB_PASSWORD: messages
       DB_NAME: messages
+      REDIS_URL: redis://redis:6379
     ports:
       - "${MESSAGES_PORT}:${MESSAGES_PORT}"
     depends_on:
       db-messages:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   gateway:
@@ -152,6 +176,7 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
+      REDIS_URL: redis://redis:6379
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     depends_on:
@@ -163,6 +188,8 @@ services:
         condition: service_started
       messages:
         condition: service_started
+      redis:
+        condition: service_healthy
 
   frontend:
     build:
@@ -176,8 +203,13 @@ services:
     depends_on:
       gateway:
         condition: service_started
+      redis:
+        condition: service_healthy
 
 volumes:
   db_users_data:
   db_messages_data:
   db_contacts_data:
+  redis_data:
+
+

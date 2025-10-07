@@ -1,14 +1,23 @@
-import {Injectable, NotFoundException, Inject} from '@nestjs/common';
+import {Injectable, NotFoundException, Inject, OnModuleInit, Logger } from '@nestjs/common';
 import {ClientProxy} from '@nestjs/microservices';
 import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
+import {createClient, RedisClientType} from "redis";
 
 @Injectable()
-export class MessagesService {
+export class MessagesService implements OnModuleInit {
+    private readonly logger = new Logger(MessagesService.name);
+    private redisClient: RedisClientType | undefined;
+
     constructor(
         private prisma: PrismaService,
         @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
-    ) {
+    ) { }
+
+    async onModuleInit() {
+        this.redisClient = createClient({ url: process.env.REDIS_URL || "http://localhost:6379" }); // TODO check if url format is correct
+        await this.redisClient.connect();
+        this.logger.log('[MESSAGES_SERVICE] Connected to Redis');
     }
 
     private async validateContact(userId: number, contactId: number) {
@@ -32,6 +41,8 @@ export class MessagesService {
             select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
         });
 
+        await this.publishToRedis('messages:new', JSON.stringify(msg));
+
         return msg;
     }
 
@@ -44,4 +55,15 @@ export class MessagesService {
             select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
         });
     }
+
+    private async publishToRedis<T>(
+        channel: string,
+        content: T
+    ): Promise<void> {
+        if (this.redisClient && this.redisClient.publish) {
+            await this.redisClient.publish(channel, JSON.stringify(content));
+        }
+    }
+
+
 }

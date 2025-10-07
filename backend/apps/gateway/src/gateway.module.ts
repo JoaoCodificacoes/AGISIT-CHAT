@@ -5,8 +5,9 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '@common/jwt.strategy';
 import { SocketServer} from "./gateway.socketServer";
-import {WsJwtGuard} from "./WsJwtGuard";
+import { WsJwtGuard } from "./WsJwtGuard";
 import { CONFIG } from '@common/config';
+import {RedisBridge} from "./gateway.redisBridge";
 
 console.log('Gateway microservices config:');
 console.log('AUTH_SERVICE', CONFIG.AUTH_HOST, CONFIG.AUTH_PORT);
@@ -68,6 +69,6 @@ const microservices = ClientsModule.register([
         microservices,
     ],
     controllers: [GatewayController],
-    providers: [JwtStrategy, SocketServer, WsJwtGuard], // TODO verify if JwtStrategy is needed here
+    providers: [JwtStrategy, SocketServer, WsJwtGuard, RedisBridge], // TODO verify if JwtStrategy is needed here
 })
 export class GatewayModule {}
