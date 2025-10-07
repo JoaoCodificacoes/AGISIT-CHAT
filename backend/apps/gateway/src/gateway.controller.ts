@@ -109,7 +109,7 @@ export class GatewayController implements OnModuleInit {
         this.logger.log(`GET /users/me called for userId=${req.user.userId}`);
         const payload = { userId: req.user.userId, email: req.user.email };
         this.logger.log(`Sending payload to authClient: ${JSON.stringify(payload)}`);
-        const user = await firstValueFrom(this.authClient.send({ cmd: 'users_me' }, payload));
+        const user = await firstValueFrom(this.authClient.send({ cmd: 'auth_me' }, payload));
         this.logger.log(`Response: ${JSON.stringify(user)}`);
         return user;
     }
