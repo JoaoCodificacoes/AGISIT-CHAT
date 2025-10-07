@@ -11,6 +11,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
+import {CONFIG} from "@common/config";
 
 @WebSocketGateway({
     cors: {
@@ -36,7 +37,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
             throw new UnauthorizedException('[WebSocket] No token provided');
         }
         try {
-            const payload = this.jwtService.verify(token, { secret: process.env.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
+            const payload = this.jwtService.verify(token, { secret: CONFIG.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
             const userId = payload.sub;
             if (!this.onlineUsers.has(userId)) {
                 this.onlineUsers.set(userId, client.id);

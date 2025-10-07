@@ -12,7 +12,7 @@ export class MessagesService implements OnModuleInit {
 
     constructor(
         private prisma: PrismaService,
-        @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
     ) { }
 
     async onModuleInit() {
@@ -25,7 +25,7 @@ export class MessagesService implements OnModuleInit {
 
     private async validateContact(userId: number, contactId: number) {
         const contact = await firstValueFrom(
-            this.contactsClient.send({cmd: 'find_contact_by_id'}, {id: contactId}),
+            this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId}),
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {

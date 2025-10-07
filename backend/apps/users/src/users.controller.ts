@@ -10,12 +10,12 @@ import {UserDto} from "@common/dtos/user.dto";
 export class UsersController {
     constructor(private readonly usersService: UsersService) {}
 
-    @MessagePattern({ cmd: 'create_user' })
+    @MessagePattern({ cmd: 'users:create_user' })
     async createUser(@Payload() data: CreateUserDto) {
         return this.usersService.create(data.email, data.password);
     }
 
-    @MessagePattern({ cmd: 'find_user_by_id' })
+    @MessagePattern({ cmd: 'users:find_user_by_id' })
     async findById(@Payload() data: { id: number }) {
         const user = await this.usersService.findById(data.id);
         if (!user) return null;
@@ -40,7 +40,7 @@ export class UsersController {
 
      */
 
-    @MessagePattern({ cmd: 'find_user_by_email' })
+    @MessagePattern({ cmd: 'users:find_user_by_email' })
     async findByEmail(@Payload() data: FindUserDto) {
         const user = await this.usersService.findByEmail(data.email);
         if (!user) return null;
@@ -51,7 +51,7 @@ export class UsersController {
         return dto;
     }
 
-    @MessagePattern({ cmd: 'users_me' })
+    @MessagePattern({ cmd: 'users:me' })
     async me(@Payload() data: { userId: number; email: string; createdAt: string }) {
         return {
             id: data.userId,

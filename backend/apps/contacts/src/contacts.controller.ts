@@ -7,22 +7,22 @@ import {ContactDto} from "@common/dtos/contact.dto";
 export class ContactsController {
     constructor(private readonly contactsService: ContactsService) {}
 
-    @MessagePattern({ cmd: 'list_contacts'})
+    @MessagePattern({ cmd: 'contacts:list_contacts'})
     listContacts(@Payload() data: { userId: number }) {
         return this.contactsService.list(data.userId);
     }
 
-    @MessagePattern({ cmd: 'add_contact' })
+    @MessagePattern({ cmd: 'contacts:add_contact' })
     addContact(@Payload() data: { userId: number; email: string }) {
         return this.contactsService.add(data.userId, data.email);
     }
 
-    @MessagePattern({ cmd: 'remove_contact' })
+    @MessagePattern({ cmd: 'contacts:remove_contact' })
     removeContact(@Payload() data: { userId: number; id: number }) {
         return this.contactsService.remove(data.userId, data.id);
     }
 
-    @MessagePattern({ cmd: 'find_contact_by_id'})
+    @MessagePattern({ cmd: 'contacts:find_contact_by_id'})
     async findById(@Payload() data: { id: number }) {
         console.log('[Contacts] findById payload:', data);
         console.log('[Contacts] findById id:', data.id);

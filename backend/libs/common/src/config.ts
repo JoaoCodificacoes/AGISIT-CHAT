@@ -59,10 +59,6 @@ const redisUrl = process.env.REDIS_URL || `redis://${redisHost}:${redisPort}`;
 
 export const CONFIG = {
     // Ports
-    USERS_PORT: getRequiredNumberEnvVar('USERS_PORT'),
-    AUTH_PORT: getRequiredNumberEnvVar('AUTH_PORT'),
-    CONTACTS_PORT: getRequiredNumberEnvVar('CONTACTS_PORT'),
-    MESSAGES_PORT: getRequiredNumberEnvVar('MESSAGES_PORT'),
     GATEWAY_PORT: getRequiredNumberEnvVar('GATEWAY_PORT'),
     REDIS_PORT: getRequiredNumberEnvVar('REDIS_PORT'),
 
