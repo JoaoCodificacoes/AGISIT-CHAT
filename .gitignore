@@ -77,3 +77,4 @@ infra/gcp/agisit-chat-28-*.json
 infra/gcp/terraform/.terraform/
 infra/gcp/terraform/*.tfstate
 infra/gcp/terraform/*.tfstate.backup
+infra/gcp/terraform/valid-ips.tf
