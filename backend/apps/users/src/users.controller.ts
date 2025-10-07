@@ -26,15 +26,19 @@ export class UsersController {
         return dto;
     }
 
+    /* TODO: DELETE
     @MessagePattern({ cmd: 'find_email_by_user_id' })
     async findEmailById(@Payload() data: { id: number }) {
         return this.usersService.findEmailById(data.id);
     }
 
+
     @MessagePattern({ cmd: 'find_user_id_by_email' })
     async findIdByEmail(@Payload() data: { email: string }) {
         return this.usersService.findIdByEmail(data.email);
     }
+
+     */
 
     @MessagePattern({ cmd: 'find_user_by_email' })
     async findByEmail(@Payload() data: FindUserDto) {
@@ -47,7 +51,7 @@ export class UsersController {
         return dto;
     }
 
-    @MessagePattern({ cmd: 'me' })
+    @MessagePattern({ cmd: 'users_me' })
     async me(@Payload() data: { userId: number; email: string; createdAt: string }) {
         return {
             id: data.userId,
@@ -57,7 +61,7 @@ export class UsersController {
     }
 
 
-    @Get('health')
+    @Get('user_health')
     health() {
         return { ok: true };
     }

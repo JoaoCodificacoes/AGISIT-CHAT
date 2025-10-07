@@ -6,12 +6,12 @@ import { MessagesService } from './messages.service';
 export class MessagesController {
     constructor(private messages: MessagesService) {}
 
-    @MessagePattern({ cmd: 'send' })
+    @MessagePattern({ cmd: 'send_message' })
     sendMessage(@Payload() data: { userId: number; contactId: number; content: string }) {
         return this.messages.create(data.userId, data.contactId, data.content);
     }
 
-    @MessagePattern({ cmd: 'list' })
+    @MessagePattern({ cmd: 'list_messages' })
     listMessages(@Payload() data: { userId: number; contactId: number }) {
         return this.messages.list(data.userId, data.contactId);
     }

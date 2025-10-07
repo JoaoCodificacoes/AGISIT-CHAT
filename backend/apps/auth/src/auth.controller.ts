@@ -8,14 +8,14 @@ export class AuthController {
 
     constructor(private readonly authService: AuthService) {}
 
-    @MessagePattern({ cmd: 'register' })
+    @MessagePattern({ cmd: 'auth_register' })
     register(@Payload() data: any) {
         console.log('Auth received register', data);
         return this.authService.register(data.email, data.password);
     }
 
 
-    @MessagePattern({ cmd: 'login' })
+    @MessagePattern({ cmd: 'auth_login' })
     login(@Payload() data: any) {
         this.logger.log(`Received login: ${JSON.stringify(data)}`);
         const result = this.authService.login(data.email, data.password);
@@ -24,13 +24,13 @@ export class AuthController {
     }
 
 
-    @MessagePattern({ cmd: 'logout' })
+    @MessagePattern({ cmd: 'auth_logout' })
     logout(@Payload() data: any) {
         this.logger.log(`Received logout: ${JSON.stringify(data)}`);
         return { loggedOut: true };
     }
 
-    @MessagePattern({ cmd: 'me' })
+    @MessagePattern({ cmd: 'auth_me' })
     me(@Payload() data: { userId: number; email: string }) {
         this.logger.log(`Received me: ${JSON.stringify(data)}`);
         const result = { email: data.email, userId: data.userId };
