@@ -16,9 +16,6 @@ users          ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=s
 auth           ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
 contacts       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
 messages       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-
-# === Gateway ===
-[gateway]
 gateway        ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
 
 # === Frontend ===
@@ -29,7 +26,6 @@ frontend       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=s
 [all-backend:children]
 db
 backend
-gateway
 
 [all:children]
 all-backend
