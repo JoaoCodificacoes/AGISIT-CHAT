@@ -1,0 +1,515 @@
+# ---------- PersistentVolumeClaims for DBs and Redis ----------
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-db-users
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-db-contacts
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-db-messages
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-redis
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+
+# ---------- db-users Deployment + Service ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-users
+  template:
+    metadata:
+      labels:
+        app: db-users
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: "users"
+            - name: POSTGRES_PASSWORD
+              value: "users"
+            - name: POSTGRES_DB
+              value: "users"
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: users-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: users-data
+          persistentVolumeClaim:
+            claimName: pvc-db-users
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-users
+spec:
+  selector:
+    app: db-users
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+# ---------- db-contacts ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-contacts
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-contacts
+  template:
+    metadata:
+      labels:
+        app: db-contacts
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: "contacts"
+            - name: POSTGRES_PASSWORD
+              value: "contacts"
+            - name: POSTGRES_DB
+              value: "contacts"
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: contacts-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: contacts-data
+          persistentVolumeClaim:
+            claimName: pvc-db-contacts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-contacts
+spec:
+  selector:
+    app: db-contacts
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+# ---------- db-messages ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-messages
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-messages
+  template:
+    metadata:
+      labels:
+        app: db-messages
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: "messages"
+            - name: POSTGRES_PASSWORD
+              value: "messages"
+            - name: POSTGRES_DB
+              value: "messages"
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: messages-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: messages-data
+          persistentVolumeClaim:
+            claimName: pvc-db-messages
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-messages
+spec:
+  selector:
+    app: db-messages
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+# ---------- Redis ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+          args: ["redis-server", "--appendonly", "yes"]
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+      volumes:
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: pvc-redis
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP
+
+# ---------- Migration Job (runs once) ----------
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migration
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migration
+          image: letra003/your-backend-migration:latest
+          env:
+            - name: NODE_ENV
+              value: "docker"
+            - name: DATABASE_URL_USERS
+              value: "postgresql://users:users@db-users:5432/users"
+            - name: DATABASE_URL_CONTACTS
+              value: "postgresql://contacts:contacts@db-contacts:5432/contacts"
+            - name: DATABASE_URL_MESSAGES
+              value: "postgresql://messages:messages@db-messages:5432/messages"
+      # optional backoffLimit, completions etc.
+  backoffLimit: 2
+
+# ---------- Backend microservices: users, auth, contacts, messages ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: users
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: users
+  template:
+    metadata:
+      labels:
+        app: users
+    spec:
+      containers:
+        - name: users
+          image: letra003/users:latest
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: DB_HOST
+              value: "db-users"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: "users"
+            - name: DB_PASSWORD
+              value: "users"
+            - name: DB_NAME
+              value: "users"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: users
+spec:
+  selector:
+    app: users
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+    spec:
+      containers:
+        - name: auth
+          image: letra003/auth:latest
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+spec:
+  selector:
+    app: auth
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contacts
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: contacts
+  template:
+    metadata:
+      labels:
+        app: contacts
+    spec:
+      containers:
+        - name: contacts
+          image: letra003/contacts:latest
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: DB_HOST
+              value: "db-contacts"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: "contacts"
+            - name: DB_PASSWORD
+              value: "contacts"
+            - name: DB_NAME
+              value: "contacts"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contacts
+spec:
+  selector:
+    app: contacts
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messages
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: messages
+  template:
+    metadata:
+      labels:
+        app: messages
+    spec:
+      containers:
+        - name: messages
+          image: letra003/messages:latest
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: DB_HOST
+              value: "db-messages"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: "messages"
+            - name: DB_PASSWORD
+              value: "messages"
+            - name: DB_NAME
+              value: "messages"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messages
+spec:
+  selector:
+    app: messages
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP
+
+# ---------- Gateway ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: letra003/gateway:latest
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            # Add any other env you use (JWT secrets, etc.) as Secrets instead
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector:
+    app: gateway
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: NodePort   # change to LoadBalancer if you have an LB or use Ingress
+  # nodePort: 32000  # optionally set a nodePort to a known value
+
+# ---------- Frontend ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: letra003/frontend:latest
+          env:
+            - name: NEXT_PUBLIC_API_BASE
+              value: "http://gateway:3000"  # gateway service name & port
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: NodePort
+
+# ---------- Optional: simple readiness/liveness examples ----------
+# Add readiness/liveness probes to each deployment container later.

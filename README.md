@@ -16,6 +16,23 @@ docker compose build
 docker compose up
 ```
 
+Go to build-and-push-to-docker-hub.sh and change the name (I dont think you can pull from mine) to your dockerhub username, then:
+```bash
+chmod +x build-and-push-to-docker-hub.sh
+./build-and-push-to-docker-hub.sh
+```
+
+Then go to infra/gcp/k8s/k8s-all and switch all the repository names for your own
+
+Apply Manifests:
+```bash
+kubectl apply -f k8s-all.yaml
+kubectl get pods -A
+kubectl get svc -A
+```
+Then do:
+```bash
+
 
 ## HOW TO RUN ONLY LOCALLY FOR NOW  // PROBABLY WRONG SETUP
 
