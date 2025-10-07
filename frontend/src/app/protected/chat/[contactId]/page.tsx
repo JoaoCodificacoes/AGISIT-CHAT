@@ -100,7 +100,20 @@ export default function ChatPage() {
         if (!socket) return;
 
         socket.on("message:new", (msg) => {
-            setMessages((prev) => [...prev, msg]); // TODO maybe verify if messages id are different to avoid duplicates
+            setMessages((prev) => {
+                if (contactId != msg.contactId || user?.userId == msg.senderId) {
+                    return prev; // Ignore messages from other contacts and that I sent
+                }
+                else if (prev.length <= 0) {
+                    return [msg];
+                }
+                const lastId = prev[prev.length - 1].id;
+                const lastTimestamp = new Date(prev[prev.length - 1].createdAt).getTime();
+                if (msg.id > lastId || (new Date(msg.createdAt).getTime() - lastTimestamp) > 5000) {
+                    return [...prev, msg]; // Message must be more recent than the last one (with a tolerance for close timestamps)
+                }
+                return prev;
+            });
         });
 
         return () => {

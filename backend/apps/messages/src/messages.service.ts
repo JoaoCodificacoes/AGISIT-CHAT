@@ -41,7 +41,7 @@ export class MessagesService implements OnModuleInit {
             select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
         });
 
-        await this.publishToRedis('messages:new', JSON.stringify(msg));
+        await this.publishToRedis('messages:new', msg);
 
         return msg;
     }
@@ -61,6 +61,7 @@ export class MessagesService implements OnModuleInit {
         content: T
     ): Promise<void> {
         if (this.redisClient && this.redisClient.publish) {
+            this.logger.log("[REDIS] Publishing to content:", content, "content json:", JSON.stringify(content));
             await this.redisClient.publish(channel, JSON.stringify(content));
         }
     }

@@ -77,28 +77,31 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     }
     */
 
-
-    emitNewMessageToUser(toUserId: number, message: any) {
+    private emitToUser(toUserId: number, tag: string, data: any) {
         if (this.onlineUsers.has(toUserId)) {
             const clientId = this.onlineUsers.get(toUserId)
             if (clientId) {
-                // Emit tag must be the same as in chat page from frontend
-                this.server.to(clientId).emit('message:new', message);
+                this.server.to(clientId).emit(tag, data);
             }
         }
+    }
+
+    private emitToAll(tag: string, data: any) {
+        this.server.emit(tag, data);
+    }
+
+
+    emitNewMessageToUser(toUserId: number, message: any) {
+        // Emit tag must be the same as in chat page from frontend
+        this.emitToUser(toUserId, 'message:new', message);
     }
 
     emitOnlineUsers() {
-        this.server.emit('usersOnline', Array.from(this.onlineUsers.keys()));
+        this.emitToAll('usersOnline', Array.from(this.onlineUsers.keys()));
     }
 
     emitOnlineUsersToUser(toUserId: number) {
-        if (this.onlineUsers.has(toUserId)) {
-            const clientId = this.onlineUsers.get(toUserId)
-            if (clientId) {
-                this.server.to(clientId).emit('usersOnline', Array.from(this.onlineUsers.keys()));
-            }
-        }
+        this.emitToUser(toUserId, 'usersOnline', Array.from(this.onlineUsers.keys()));
     }
 
     private getUserIdFromSocket(client: Socket): number | undefined | null {
