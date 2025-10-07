@@ -9,10 +9,10 @@ import { CONFIG } from '@common/config';
 const clients = ClientsModule.register([
     {
         name: 'USERS_SERVICE',
-        transport: Transport.TCP,
+        transport: Transport.REDIS,
         options: {
-            host: CONFIG.USERS_HOST,
-            port: CONFIG.USERS_PORT,
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
             retryAttempts: 5,
             retryDelay: 3000,
         },

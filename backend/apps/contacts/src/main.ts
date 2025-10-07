@@ -2,12 +2,17 @@ import { NestFactory } from '@nestjs/core';
 import { Transport } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
 import { ContactsModule } from './contacts.module';
-import { CONFIG } from '@common/config'; // import your centralized config
+import { CONFIG } from '@common/config';
 
 async function bootstrap() {
     const app = await NestFactory.createMicroservice(ContactsModule, {
-        transport: Transport.TCP,
-        options: { host: '0.0.0.0', port: CONFIG.CONTACTS_PORT },
+        transport: Transport.REDIS,
+        options: {
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
+            retryAttempts: 5,
+            retryDelay: 3000,
+        },
     });
 
     await app.listen();

@@ -19,40 +19,40 @@ console.log('MESSAGES_SERVICE', CONFIG.MESSAGES_HOST, CONFIG.MESSAGES_PORT);
 const microservices = ClientsModule.register([
     {
         name: 'AUTH_SERVICE',
-        transport: Transport.TCP,
+        transport: Transport.REDIS,
         options: {
-            host: CONFIG.AUTH_HOST,
-            port: CONFIG.AUTH_PORT,
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
             retryAttempts: 5,
             retryDelay: 3000,
         },
     },
     {
         name: 'USERS_SERVICE',
-        transport: Transport.TCP,
+        transport: Transport.REDIS,
         options: {
-            host: CONFIG.USERS_HOST,
-            port: CONFIG.USERS_PORT,
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
             retryAttempts: 5,
             retryDelay: 3000,
         },
     },
     {
         name: 'CONTACTS_SERVICE',
-        transport: Transport.TCP,
+        transport: Transport.REDIS,
         options: {
-            host: CONFIG.CONTACTS_HOST,
-            port: CONFIG.CONTACTS_PORT,
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
             retryAttempts: 5,
             retryDelay: 3000,
         },
     },
     {
         name: 'MESSAGES_SERVICE',
-        transport: Transport.TCP,
+        transport: Transport.REDIS,
         options: {
-            host: CONFIG.MESSAGES_HOST,
-            port: CONFIG.MESSAGES_PORT,
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
             retryAttempts: 5,
             retryDelay: 3000,
         },

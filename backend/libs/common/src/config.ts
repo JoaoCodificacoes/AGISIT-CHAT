@@ -50,6 +50,13 @@ const messagesHost =
 const authHost =
     process.env.AUTH_HOST || (process.env.NODE_ENV === 'docker' ? 'auth' : 'localhost');
 
+const redisHost =
+    process.env.REDIS_HOST || (process.env.NODE_ENV === 'docker' ? 'redis' : '127.0.0.1');
+
+const redisPort = getRequiredNumberEnvVar('REDIS_PORT');
+
+const redisUrl = process.env.REDIS_URL || `redis://${redisHost}:${redisPort}`;
+
 export const CONFIG = {
     // Ports
     USERS_PORT: getRequiredNumberEnvVar('USERS_PORT'),
@@ -57,12 +64,15 @@ export const CONFIG = {
     CONTACTS_PORT: getRequiredNumberEnvVar('CONTACTS_PORT'),
     MESSAGES_PORT: getRequiredNumberEnvVar('MESSAGES_PORT'),
     GATEWAY_PORT: getRequiredNumberEnvVar('GATEWAY_PORT'),
+    REDIS_PORT: getRequiredNumberEnvVar('REDIS_PORT'),
 
     // Hosts
     AUTH_HOST: authHost,
     USERS_HOST: usersHost,
     CONTACTS_HOST: contactsHost,
     MESSAGES_HOST: messagesHost,
+    REDIS_HOST: redisHost,
+    REDIS_URL : redisUrl,
 
     // Databases (per service)
     USERS_DB_URL: makeDbUrl('USERS'),

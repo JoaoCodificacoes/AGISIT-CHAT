@@ -6,8 +6,13 @@ import { CONFIG } from '@common/config';
 
 async function bootstrap() {
     const app = await NestFactory.createMicroservice(UsersModule, {
-        transport: Transport.TCP,
-        options: { host: '0.0.0.0', port: CONFIG.USERS_PORT },
+        transport: Transport.REDIS,
+        options: {
+            host: CONFIG.REDIS_HOST,
+            port: CONFIG.REDIS_PORT,
+            retryAttempts: 5,
+            retryDelay: 3000,
+        },
     });
 
     await app.listen();

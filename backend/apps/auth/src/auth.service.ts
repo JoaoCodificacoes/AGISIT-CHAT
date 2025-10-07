@@ -1,15 +1,21 @@
-import { Injectable, UnauthorizedException, Inject } from '@nestjs/common';
+import {Injectable, UnauthorizedException, Inject, Logger} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
+import {CONFIG} from "@common/config";
 
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name);
     constructor(
         @Inject('USERS_SERVICE') private readonly usersClient: ClientProxy,
         private readonly jwt: JwtService,
-    ) {}
+    ) {
+        this.logger.log(`Redis URL from CONFIG: ${CONFIG.REDIS_URL}`);
+    }
+
+
 
     async register(email: string, password: string) {
         return firstValueFrom(

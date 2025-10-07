@@ -3,6 +3,7 @@ import {ClientProxy} from '@nestjs/microservices';
 import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
 import {createClient, RedisClientType} from "redis";
+import {CONFIG} from "@common/config";
 
 @Injectable()
 export class MessagesService implements OnModuleInit {
@@ -15,7 +16,9 @@ export class MessagesService implements OnModuleInit {
     ) { }
 
     async onModuleInit() {
-        this.redisClient = createClient({ url: process.env.REDIS_URL || "http://localhost:6379" }); // TODO check if url format is correct
+        this.redisClient = createClient({
+            url: CONFIG.REDIS_URL,
+        });
         await this.redisClient.connect();
         this.logger.log('[MESSAGES_SERVICE] Connected to Redis');
     }
@@ -33,7 +36,7 @@ export class MessagesService implements OnModuleInit {
     }
 
     async create(userId: number, contactId: number, content: string) {
-        //TODO validar o contacto sempre q mando uma msg eh crazy, se tou num chat ta valido, dps ver isto
+        //TODO validar o contacto sempre q mando uma msg eh crazy, se tou num chat ta valido, dps ver isto secalhar com redis cache eh safoda
         await this.validateContact(userId, contactId);
 
         const msg = await this.prisma.message.create({

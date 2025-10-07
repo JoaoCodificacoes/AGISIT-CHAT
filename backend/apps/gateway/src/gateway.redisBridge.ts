@@ -1,6 +1,7 @@
 import {Injectable, OnModuleInit, Logger, Inject} from '@nestjs/common';
 import {createClient, RedisClientType} from 'redis';
 import { SocketServer } from './gateway.socketServer';
+import {CONFIG} from "@common/config";
 import {ClientProxy} from "@nestjs/microservices";
 import {firstValueFrom} from "rxjs";
 
@@ -15,7 +16,7 @@ export class RedisBridge implements OnModuleInit {
     ) {}
 
     async onModuleInit() {
-        this.redisClient = createClient({ url: process.env.REDIS_URL || "http://localhost:6379" }); // TODO check if url format is correct
+        this.redisClient = createClient({ url: CONFIG.REDIS_URL });
         this.redisClient.on("error", (err) =>
             this.logger.error("[REDIS] Error: ", err));
         await this.redisClient.connect();

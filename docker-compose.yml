@@ -121,6 +121,8 @@ services:
     depends_on:
       users:
         condition: service_started
+      redis:
+        condition: service_healthy
 
   contacts:
     build:
