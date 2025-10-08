@@ -27,6 +27,21 @@
       args:
         chdir: $HOME
 
+    - name: Wait for Calico to be ready
+      shell: kubectl wait --for=condition=ready pods --all -n kube-system --timeout=300s
+      args:
+        chdir: $HOME
+
+    - name: Install nginx Ingress Controller
+      shell: kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.1/deploy/static/provider/baremetal/deploy.yaml
+      args:
+        chdir: $HOME
+
+    - name: Wait for nginx Ingress Controller to be ready
+      shell: kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
+      args:
+        chdir: $HOME
+
     - name: Get the token for joining the worker nodes
       shell: kubeadm token create  --print-join-command
       register: kubernetes_join_command

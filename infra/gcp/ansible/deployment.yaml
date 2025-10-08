@@ -1,0 +1,441 @@
+# === DATABASES ===
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-users-deployment
+spec:
+  selector:
+    matchLabels:
+      app: db-users
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: db-users
+    spec:
+      containers:
+        - name: postgres-users
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: users
+            - name: POSTGRES_PASSWORD
+              value: users
+            - name: POSTGRES_DB
+              value: users
+          volumeMounts:
+            - name: db-users-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-users-storage
+          persistentVolumeClaim:
+            claimName: db-users-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-users-service
+spec:
+  selector:
+    app: db-users
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-users-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-messages-deployment
+spec:
+  selector:
+    matchLabels:
+      app: db-messages
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: db-messages
+    spec:
+      containers:
+        - name: postgres-messages
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: messages
+            - name: POSTGRES_PASSWORD
+              value: messages
+            - name: POSTGRES_DB
+              value: messages
+          volumeMounts:
+            - name: db-messages-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-messages-storage
+          persistentVolumeClaim:
+            claimName: db-messages-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-messages-service
+spec:
+  selector:
+    app: db-messages
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-messages-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-contacts-deployment
+spec:
+  selector:
+    matchLabels:
+      app: db-contacts
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: db-contacts
+    spec:
+      containers:
+        - name: postgres-contacts
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: contacts
+            - name: POSTGRES_PASSWORD
+              value: contacts
+            - name: POSTGRES_DB
+              value: contacts
+          volumeMounts:
+            - name: db-contacts-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-contacts-storage
+          persistentVolumeClaim:
+            claimName: db-contacts-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-contacts-service
+spec:
+  selector:
+    app: db-contacts
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-contacts-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# === REDIS ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-deployment
+spec:
+  selector:
+    matchLabels:
+      app: redis
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+          volumeMounts:
+            - name: redis-storage
+              mountPath: /data
+      volumes:
+        - name: redis-storage
+          persistentVolumeClaim:
+            claimName: redis-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+spec:
+  selector:
+    app: redis
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# === CONFIGMAP FOR ENV VARIABLES ===
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  NODE_ENV: "docker"
+  DATABASE_URL_USERS: "postgresql://users:users@db-users-service:5432/users?schema=public"
+  DATABASE_URL_CONTACTS: "postgresql://contacts:contacts@db-contacts-service:5432/contacts?schema=public"
+  DATABASE_URL_MESSAGES: "postgresql://messages:messages@db-messages-service:5432/messages?schema=public"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  GATEWAY_PORT: "4000"
+---
+# === MIGRATION JOB ===
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration-job
+spec:
+  template:
+    spec:
+      containers:
+        - name: migration
+          image: joaocodificacao/agisit-28:migration
+          envFrom:
+            - configMapRef:
+                name: app-config
+      restartPolicy: OnFailure
+  backoffLimit: 4
+---
+# === MICROSERVICES (No exposed ports - communicate via Redis) ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: users-deployment
+spec:
+  selector:
+    matchLabels:
+      app: users
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: users
+    spec:
+      containers:
+        - name: users
+          image: joaocodificacao/agisit-28:users
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-deployment
+spec:
+  selector:
+    matchLabels:
+      app: auth
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: auth
+    spec:
+      containers:
+        - name: auth
+          image: joaocodificacao/agisit-28:auth
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contacts-deployment
+spec:
+  selector:
+    matchLabels:
+      app: contacts
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: contacts
+    spec:
+      containers:
+        - name: contacts
+          image: joaocodificacao/agisit-28:contacts
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messages-deployment
+spec:
+  selector:
+    matchLabels:
+      app: messages
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: messages
+    spec:
+      containers:
+        - name: messages
+          image: joaocodificacao/agisit-28:messages
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+# === GATEWAY (Exposed via Ingress) ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-deployment
+spec:
+  selector:
+    matchLabels:
+      app: gateway
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: joaocodificacao/agisit-28:gateway
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service
+spec:
+  selector:
+    app: gateway
+  ports:
+    - protocol: TCP
+      port: 4000
+      targetPort: 4000
+  type: ClusterIP
+---
+# === FRONTEND ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+spec:
+  selector:
+    matchLabels:
+      app: frontend
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: joaocodificacao/agisit-28:frontend
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NEXT_PUBLIC_API_BASE
+              value: "/api"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
+  type: ClusterIP
+---
+# === INGRESS ===
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/whitelist-source-range: "0.0.0.0/0"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 3000
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway-service
+                port:
+                  number: 4000
