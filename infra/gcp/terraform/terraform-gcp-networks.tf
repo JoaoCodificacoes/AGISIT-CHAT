@@ -11,7 +11,8 @@ resource "google_compute_firewall" "cluster_rules" {
   allow {
     protocol = "tcp"
     ports = ["80", "443", "30510",
-      "6443", "179" # Kubernetes API and Calico BGP,
+      "6443", "179", # Kubernetes API and Calico BGP,
+      "30000-32767"  # nginx controller
     ]
   }
 
