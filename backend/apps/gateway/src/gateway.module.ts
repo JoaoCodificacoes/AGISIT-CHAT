@@ -17,7 +17,7 @@ const microservices = ClientsModule.register([
         options: {
             host: CONFIG.REDIS_HOST,
             port: CONFIG.REDIS_PORT,
-            retryAttempts: 5,
+            retryAttempts: Infinity,
             retryDelay: 3000,
         },
     }

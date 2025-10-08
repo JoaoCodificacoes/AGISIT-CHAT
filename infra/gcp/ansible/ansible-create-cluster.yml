@@ -27,11 +27,6 @@
       args:
         chdir: $HOME
 
-    - name: Wait for Calico to be ready
-      shell: kubectl wait --for=condition=ready pods --all -n kube-system --timeout=300s
-      args:
-        chdir: $HOME
-
     - name: Install nginx Ingress Controller
       shell: kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.1/deploy/static/provider/baremetal/deploy.yaml
       args:
@@ -41,6 +36,8 @@
       shell: kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
       args:
         chdir: $HOME
+      ignore_errors: yes
+
     - name: Install local-path storage provisioner
       shell: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.24/deploy/local-path-storage.yaml
       args:
@@ -50,13 +47,15 @@
       shell: kubectl wait --namespace local-path-storage --for=condition=ready pod --selector=app=local-path-provisioner --timeout=120s
       args:
         chdir: $HOME
+      ignore_errors: yes
 
     - name: Set local-path as default StorageClass
       shell: kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
       args:
         chdir: $HOME
+
     - name: Get the token for joining the worker nodes
-      shell: kubeadm token create  --print-join-command
+      shell: kubeadm token create --print-join-command
       register: kubernetes_join_command
 
     - debug:
