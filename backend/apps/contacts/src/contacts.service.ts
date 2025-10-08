@@ -3,10 +3,10 @@ import {
     Inject,
     Injectable,
     NotFoundException,
-    HttpStatus, // Import HttpStatus for status codes
-    Logger // Add Logger for better debugging
+    HttpStatus,
+    Logger
 } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices'; // 🎯 Import RpcException
+import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { PrismaService } from './prisma/prisma.service';
 import { firstValueFrom } from "rxjs";
 import { UserDto } from "@common/dtos/user.dto";

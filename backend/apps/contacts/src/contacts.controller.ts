@@ -12,21 +12,20 @@ export class ContactsController {
     @MessagePattern({ cmd: 'contacts:list_contacts'})
     async listContacts(@Payload() data: { userId: number }) {
         this.logger.log(`Received list_contacts for userId: ${data.userId}`);
-        // 🎯 Await service call
+
         return await this.contactsService.list(data.userId);
     }
 
     @MessagePattern({ cmd: 'contacts:add_contact' })
     async addContact(@Payload() data: { userId: number; email: string }) {
         this.logger.log(`Received add_contact for userId: ${data.userId}, email: ${data.email}`);
-        // 🎯 Await service call
+
         return await this.contactsService.add(data.userId, data.email);
     }
 
     @MessagePattern({ cmd: 'contacts:remove_contact' })
     async removeContact(@Payload() data: { userId: number; id: number }) {
         this.logger.log(`Received remove_contact for userId: ${data.userId}, contactId: ${data.id}`);
-        // 🎯 Await service call
         return await this.contactsService.remove(data.userId, data.id);
     }
 

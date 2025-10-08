@@ -42,10 +42,10 @@ DONT FORGET TO TERRAFORM DESTROY AFTER!!!!!!!!!!
 - From terraform output do:
 ```bash
 cat >> /etc/hosts << EOF
-34.13.208.22 master
-35.204.58.54 worker1
-34.32.134.224 worker2
-34.12.220.189 worker3
+34.13.188.242 master
+35.204.164.201 worker1
+34.6.123.2 worker2
+34.13.137.134 worker3
 EOF
 ```
 - You may need this (not sure if it correct to do):
@@ -66,6 +66,14 @@ export ANSIBLE_CONFIG=ansible.cfg
  ansible-playbook ansible-start-deployment.yml
  
 ```
+
+GET SV port
+```bash
+ kubectl get services -n ingress-nginx
+ ```
+
+ after deployment check one of vm's ip address and change ip in https://www.duckdns.org/domains to that ip address
+then connect using ip + port that u got with nginx , connect http btw with dont have https //TODO
 
 
 Apply Manifests:
