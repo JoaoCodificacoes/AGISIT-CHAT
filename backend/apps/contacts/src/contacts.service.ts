@@ -1,15 +1,27 @@
-import {ConflictException, Inject, Injectable, NotFoundException} from '@nestjs/common';
+import {ConflictException, Inject, Injectable, Logger, NotFoundException, OnModuleInit} from '@nestjs/common';
 import {PrismaService} from './prisma/prisma.service';
 import {firstValueFrom} from "rxjs";
 import {UserDto} from "@common/dtos/user.dto";
+import {createClient, RedisClientType} from "redis";
+import {CONFIG} from "@common/config";
 
 @Injectable()
-export class ContactsService {
-  constructor(
-      private prisma: PrismaService,
-      @Inject('REDIS_SERVICE') private readonly redisService: any,
-  ) {}
+export class ContactsService implements OnModuleInit {
+    private readonly logger = new Logger(ContactsService.name);
+    private redisClient: RedisClientType | undefined;
 
+    constructor(
+        private prisma: PrismaService,
+        @Inject('REDIS_SERVICE') private readonly redisService: any,
+    ) { }
+
+    async onModuleInit() {
+        this.redisClient = createClient({
+            url: CONFIG.REDIS_URL,
+        });
+        await this.redisClient.connect();
+        this.logger.log('[CONTACTS_SERVICE] Connected to Redis');
+    }
 
   private async getUserByUserId(userId: number): Promise<UserDto | null> {
       return firstValueFrom(
@@ -72,37 +84,58 @@ export class ContactsService {
         const a = Math.min(userId, targetUser.id);
         const b = Math.max(userId, targetUser.id);
 
+        let contactID;
+        let contactCreatedAt;
+
         try {
             const c = await this.prisma.contact.create({
-                data: { userAId: a, userBId: b },
-                select: { id: true, createdAt: true, userAId: true, userBId: true },
+                data: {userAId: a, userBId: b},
+                select: {id: true, createdAt: true, userAId: true, userBId: true},
             });
 
-            return {
-                id: c.id,
-                email: userId === c.userAId ? targetUser.email : user.email,
-                createdAt: c.createdAt,
-            };
+            contactID = c.id;
+            contactCreatedAt = c.createdAt;
+
         } catch (e: any) {
-            if (e?.code === 'P2002') {
-                const existing = await this.prisma.contact.findFirst({
-                    where: { userAId: a, userBId: b },
-                    select: { id: true, createdAt: true, userAId: true, userBId: true },
-                });
-
-                if (!existing) {
-                    throw new Error('Contact not found after creation');
-                }
-                return {
-                    id: existing.id,
-                    email: userId === existing.userAId ? targetUser.email : user.email,
-                    createdAt: existing.createdAt,
-                };
+            if (e?.code !== 'P2002') {
+                throw e;
             }
-            throw e;
-        }
-    }
 
+            const existing = await this.prisma.contact.findFirst({
+                where: {userAId: a, userBId: b},
+                select: {id: true, createdAt: true, userAId: true, userBId: true},
+            });
+
+            if (!existing) {
+                throw new Error('Contact not found after creation');
+            }
+
+            contactID = existing.id;
+            contactCreatedAt = existing.createdAt;
+
+        }
+
+        const newContactForSender = {
+            id: contactID,
+            email: targetUser.email,
+            createdAt: contactCreatedAt,
+        }
+
+        const newContactForTarget = {
+            id: contactID,
+            email: user.email,
+            createdAt: contactCreatedAt,
+        };
+
+        await this.publishToRedis('contacts:new', {
+            newContactForTarget: newContactForTarget,
+            targetUserId: targetUser.id,
+            newContactForSender: newContactForSender,
+            senderUserId: user.id
+        });
+
+        return newContactForSender;
+    }
 
 
     async remove(userId: number, contactId: number) {
@@ -131,5 +164,15 @@ export class ContactsService {
           },
       });
   }
+
+    private async publishToRedis<T>(
+        channel: string,
+        content: T
+    ): Promise<void> {
+        if (this.redisClient && this.redisClient.publish) {
+            this.logger.log(`[REDIS] Publishing to channel: ${channel}, content:, ${JSON.stringify(content)}`);
+            await this.redisClient.publish(channel, JSON.stringify(content));
+        }
+    }
 
 }

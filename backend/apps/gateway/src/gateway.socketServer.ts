@@ -1,4 +1,4 @@
-import {UnauthorizedException, UseGuards} from '@nestjs/common';
+import {Logger, UnauthorizedException, UseGuards} from '@nestjs/common';
 import {
     WebSocketGateway,
     WebSocketServer,
@@ -23,6 +23,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     @WebSocketServer()
     server!: Server; // This will be initialized by the framework
 
+    private readonly logger = new Logger(SocketServer.name);
     private onlineUsers: Map<number, string> = new Map();
 
     constructor(private readonly jwtService: JwtService) {}
@@ -80,6 +81,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
 
     private emitToUser(toUserId: number, tag: string, data: any) {
         if (this.onlineUsers.has(toUserId)) {
+            this.logger.log(`Emitting to user ${toUserId} with tag ${tag} and data ${JSON.stringify(data)}`);
             const clientId = this.onlineUsers.get(toUserId)
             if (clientId) {
                 this.server.to(clientId).emit(tag, data);
@@ -94,7 +96,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
 
     emitNewMessageToUser(toUserId: number, message: any) {
         // Emit tag must be the same as in chat page from frontend
-        this.emitToUser(toUserId, 'message:new', message);
+        this.emitToUser(toUserId, 'messages:new', message);
     }
 
     emitOnlineUsers() {
@@ -108,5 +110,10 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     private getUserIdFromSocket(client: Socket): number | undefined | null {
         return Array.from(this.onlineUsers.entries())
             .find(([_, socketId]) => socketId === client.id)?.[0];
+    }
+
+    emitNewContactToUser(toUserId: number, contact: any) {
+        // Emit tag must be the same as in protected page from frontend
+        this.emitToUser(toUserId, 'contacts:new', contact);
     }
 }

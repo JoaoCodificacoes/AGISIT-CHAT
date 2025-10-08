@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {authApi, contactsApi} from "../../lib/api";
+import {authApi, contactsApi, usersApi} from "../../lib/api";
 import { useSocket } from "../components/SocketProvider";
 
 export default function ProtectedPage() {
@@ -52,7 +52,6 @@ export default function ProtectedPage() {
         }
     };
 
-
     const addContact = async (e: React.FormEvent) => {
         e.preventDefault();
         const token = getToken();
@@ -60,7 +59,6 @@ export default function ProtectedPage() {
         try {
             await contactsApi.add(token, newEmail);
             setNewEmail('');
-            await fetchContacts();
         } catch (err: any) {
             showToast(err.message || 'Error adding contact');
         }
@@ -90,6 +88,28 @@ export default function ProtectedPage() {
             }
         })();
     }, []);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        socket.on("contacts:new", (contact) => {
+            setContacts((prev) => {
+                if (prev.length <= 0) {
+                    return [contact];
+                }
+                const lastId = prev[prev.length - 1].id;
+                const lastTimestamp = new Date(prev[prev.length - 1].createdAt).getTime();
+                if (contact.id > lastId || (new Date(contact.createdAt).getTime() - lastTimestamp) > 5000) {
+                    return [contact, ...prev]; // Contact must be more recent than the last one (with a tolerance for close timestamps)
+                }
+                return prev;
+            });
+        });
+
+        return () => {
+            socket?.off("contacts:new");
+        };
+    }, [socket]);
 
     const logout = () => {
         sessionStorage.removeItem('token');

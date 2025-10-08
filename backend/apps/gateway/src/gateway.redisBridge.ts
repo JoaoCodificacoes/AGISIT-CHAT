@@ -24,32 +24,30 @@ export class RedisBridge implements OnModuleInit {
         // This channel is used to notify the frontend users about new messages
         await this.redisClient.subscribe("messages:new", async (messageJson) => {
             const data = JSON.parse(messageJson);
-            this.logger.log("[REDIS] Subscriber received new message: ", data);
+            this.logger.log(`[REDIS] Subscriber received new message: ${JSON.stringify(data)}`);
 
             // Verify the specific user receiver from the associated contact
-            this.logger.log("[REDIS] contactId: ", data.contactId); // TODO remove this
-            this.logger.log("typeof messageJson:", typeof messageJson);
-            this.logger.log("typeof data:", typeof data);
             const contact = await this.getContactFromId(data.contactId);
 
             const receiverUserId = contact.userAId === data.senderId ? contact.userBId : contact.userAId;
+
+            this.socketServer.emitNewMessageToUser(data.senderId, data);
             this.socketServer.emitNewMessageToUser(receiverUserId, data);
 
         });
 
-        // This channel is used to notify the frontend users about new messages
-        await this.redisClient.subscribe("contacts:new", (contactJson) => {
-            const data = JSON.parse(contactJson);
-            this.logger.log("[REDIS] Subscriber received new contact: ", data);
-
-            // TODO send message to specific users wit websocket
+        // This channel is used to notify the frontend users about new contacts
+        await this.redisClient.subscribe("contacts:new", (multipleContactJson) => {
+            const data = JSON.parse(multipleContactJson);
+            this.logger.log(`[REDIS] Subscriber received new contact: ${JSON.stringify(data)}`);
+            this.socketServer.emitNewContactToUser(data.senderUserId, data.newContactForSender);
+            this.socketServer.emitNewContactToUser(data.targetUserId, data.newContactForTarget);
         });
     }
 
     private getContactFromId(contactId: number) {
-        console.log("[REDIS] AAAAAAAAAAAAAAAAAAAAAAAAAAA Getting contact from ID: ", contactId); // TODO remove
         return firstValueFrom(
-            this.redisService.send({cmd: 'find_by_id'}, {id: contactId}),
+            this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId}),
         );
     }
 

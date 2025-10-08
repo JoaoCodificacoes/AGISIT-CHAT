@@ -54,33 +54,7 @@ export default function ChatPage() {
 
         await messagesApi.send(token, contactId, input.trim());
         setInput('');
-        await loadMessages();
     };
-
-    // TODO maybe this is not needed in our context, we fetch the message, we dont reload to receive new ones
-    /*
-    const sendMessage = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        if (!input.trim()) return;
-
-        if (socket) {
-            socket.emit("message:send", {
-                contactId,
-                content: input.trim(),
-            });
-            return;
-        }
-
-        // There is no need for the
-        const token = getToken();
-        if (!token) return;
-
-        await messagesApi.send(token, contactId, input.trim());
-        setInput('');
-        await loadMessages();
-    };
-    */
 
     useEffect(() => {
         if (!contactId) return;
@@ -99,8 +73,8 @@ export default function ChatPage() {
     useEffect(() => {
         if (!socket) return;
 
-        socket.on("message:new", (msg) => {
-            setMessages((prev) => {
+        socket.on("messages:new", (msg) => {
+                setMessages((prev) => {
                 if (contactId != msg.contactId || user?.userId == msg.senderId) {
                     return prev; // Ignore messages from other contacts and that I sent
                 }
@@ -117,7 +91,7 @@ export default function ChatPage() {
         });
 
         return () => {
-            socket?.off("message:new");
+            socket?.off("messages:new");
         };
     }, [socket]);
 
