@@ -388,7 +388,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: joaocodificacao/agisit-28:frontend-v3
+          image: joaocodificacao/agisit-28:frontend
           ports:
             - containerPort: 3000
           env:
