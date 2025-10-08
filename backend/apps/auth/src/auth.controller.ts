@@ -10,15 +10,17 @@ export class AuthController {
 
     @MessagePattern({ cmd: 'auth:register' })
     register(@Payload() data: any) {
-        console.log('Auth received register', data);
+        this.logger.log(`Received register: ${JSON.stringify(data)}`);
         return this.authService.register(data.email, data.password);
     }
 
 
     @MessagePattern({ cmd: 'auth:login' })
-    login(@Payload() data: any) {
+    async login(@Payload() data: any) {
         this.logger.log(`Received login: ${JSON.stringify(data)}`);
-        const result = this.authService.login(data.email, data.password);
+
+        const result = await this.authService.login(data.email, data.password);
+
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }

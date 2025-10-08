@@ -15,7 +15,7 @@ async function bootstrap() {
         },
     });
 
-
+    app.useLogger(['error', 'warn', 'log', 'debug', 'verbose']);
     await app.listen();
     Logger.log(`Auth microservice listening to Redis`, 'Bootstrap');
 }

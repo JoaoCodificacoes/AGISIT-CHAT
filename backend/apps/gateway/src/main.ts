@@ -12,7 +12,7 @@ async function bootstrap() {
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
         allowedHeaders: 'Content-Type, Authorization',
     });
-
+    app.useLogger(['error', 'warn', 'log', 'debug', 'verbose']);
     await app.listen(CONFIG.GATEWAY_PORT);
     Logger.log(`Gateway microservice listening on ${CONFIG.GATEWAY_PORT}`, 'Bootstrap');
 }

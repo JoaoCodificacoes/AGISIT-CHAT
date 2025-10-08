@@ -14,7 +14,7 @@ async function bootstrap() {
             retryDelay: 3000,
         },
     });
-
+    app.useLogger(['error', 'warn', 'log', 'debug', 'verbose']);
     await app.listen();
     Logger.log(
         `Contacts microservice listening to Redis`,

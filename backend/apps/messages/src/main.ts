@@ -14,7 +14,7 @@ async function bootstrap() {
             retryDelay: 3000,
         },
     });
-
+    app.useLogger(['error', 'warn', 'log', 'debug', 'verbose']);
     await app.listen();
     Logger.log(`Messages microservice listening to Redis`, 'Bootstrap');
 }

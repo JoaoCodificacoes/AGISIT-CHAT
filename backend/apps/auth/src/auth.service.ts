@@ -1,9 +1,13 @@
-import {Injectable, UnauthorizedException, Inject, Logger} from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import {
+    Injectable,
+    Inject,
+    Logger
+} from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices'; // 🎯 Import RpcException
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
-import {CONFIG} from "./config";
+import { CONFIG } from './config';
 
 @Injectable()
 export class AuthService {
@@ -15,24 +19,34 @@ export class AuthService {
         this.logger.log(`Redis URL from CONFIG: ${CONFIG.REDIS_URL}`);
     }
 
-
-
     async register(email: string, password: string) {
+
         return firstValueFrom(
             this.redisService.send({ cmd: 'users:create_user' }, { email, password })
         );
     }
 
     async login(email: string, password: string) {
+        this.logger.debug(`Attempting login for email: ${email}`);
 
         const user = await firstValueFrom(
             this.redisService.send({ cmd: 'users:find_user_by_email' }, { email })
         );
 
-        if (!user) throw new UnauthorizedException('Invalid credentials');
+        if (!user) {
+            this.logger.warn(`Login failed: User not found for email: ${email}`);
+            throw new RpcException({ message: 'Invalid credentials', statusCode: 401 });
+        }
+
+        this.logger.debug(`User found: ${user.email}. Checking password...`);
 
         const ok = await bcrypt.compare(password, user.password);
-        if (!ok) throw new UnauthorizedException('Invalid credentials');
+        if (!ok) {
+            this.logger.warn(`Login failed: Incorrect password for email: ${email}`);
+            throw new RpcException({ message: 'Invalid credentials', statusCode: 401 });
+        }
+
+        this.logger.log(`Login successful for user ID: ${user.id}`);
 
         const payload = { sub: user.id, email: user.email };
         const access_token = await this.jwt.signAsync(payload);
