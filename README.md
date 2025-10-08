@@ -16,13 +16,53 @@ docker compose build
 docker compose up
 ```
 
-Go to build-and-push-to-docker-hub.sh and change the name (I dont think you can pull from mine) to your dockerhub username, then:
+First time mgmt
 ```bash
-chmod +x build-and-push-to-docker-hub.sh
-./build-and-push-to-docker-hub.sh
+ocker build -t mgmt .
+docker run --rm --name mgmt --hostname mgmt -v "$(pwd):/root" -d mgmt
 ```
 
-Then go to infra/gcp/k8s/k8s-all and switch all the repository names for your own
+```bash
+docker exec -it mgmt bash
+```
+Inside MGMT:
+- If no key
+```bash
+ ssh-keygen -t rsa -b 2048
+```
+
+- Terraform:
+```bash
+Terraform init
+Terraform plan
+Terraform apply
+```
+DONT FORGET TO TERRAFORM DESTROY AFTER!!!!!!!!!!
+
+- From terraform output do:
+```bash
+sudo cat >> /etc/hosts << EOF
+35.204.58.54 master
+34.6.41.233 worker1
+34.32.134.224 worker2
+34.13.208.22 worker3
+EOF
+```
+- You may need this (not sure if it correct to do):
+```bash
+export ANSIBLE_SSH_CONTROL_PATH=none
+export ANSIBLE_HOST_KEY_CHECKING=False
+```
+
+```bash
+export ANSIBLE_CONFIG=ansible.cfg
+```
+
+```bash
+ ansible-playbook ansible-gcp-configure-nodes.yml (ainda nao resolvi o gcphost)
+ ansible-playbook ansible-k8s-install.ym
+```
+
 
 Apply Manifests:
 ```bash

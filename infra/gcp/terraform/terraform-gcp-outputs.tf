@@ -11,6 +11,6 @@ output "master_ssh" {
 }
 
 # example for a set of identical instances created with "count"
-output "worker_IPs"  {
+output "worker_IPs" {
   value = formatlist("%s = %s", google_compute_instance.worker[*].name, google_compute_instance.worker[*].network_interface.0.access_config.0.nat_ip)
 }
