@@ -11,7 +11,7 @@ export const SocketProvider = ({ token, children }: { token: string; children: R
     useEffect(() => {
         if (!token) return;
 
-        const socketInstance = io(process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001", { // TODO change this URL to the specific gateway one
+        const socketInstance = io(process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001/api", { // TODO change this URL to the specific gateway one
             auth: { token },
             transports: ["websocket"],
             retries: 3,

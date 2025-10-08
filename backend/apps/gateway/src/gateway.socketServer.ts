@@ -14,8 +14,9 @@ import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "./config";
 
 @WebSocketGateway({
+    namespace: '/api', // Default namespace
     cors: {
-        origin: 'http://localhost:3000',
+        //origin: 'http://localhost:3000', // TODO I don't think it is useful the specify a url
         credentials: true,
     },
 })

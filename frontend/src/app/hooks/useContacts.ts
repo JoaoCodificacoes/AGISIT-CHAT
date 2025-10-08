@@ -1,6 +1,6 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { contactsApi } from '../../lib/api';
+import {useSocket} from "../components/SocketProvider";
 
 interface Contact {
     id: number;
@@ -21,6 +21,7 @@ interface UseContactsResult {
  */
 export function useContacts(isAuthenticated: boolean, showToast: (message: string) => void): UseContactsResult {
     const [contacts, setContacts] = useState<Contact[]>([]);
+    const socket = useSocket();
 
     // Simple helper to get the token (since this logic is common across contact functions)
     const getToken = useCallback(() => sessionStorage.getItem('token'), []);
@@ -47,13 +48,11 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
 
         try {
             await contactsApi.add(token, email);
-            // Refresh list after successful addition
-            await fetchContacts();
         } catch (err: any) {
             showToast(err.message || 'Error adding contact');
             throw err; // Re-throw to allow form component to handle input reset if needed
         }
-    }, [getToken, fetchContacts, showToast]);
+    }, [getToken, showToast]);
 
 
     // 3. Remove Contact (D)
@@ -64,7 +63,7 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
         try {
             await contactsApi.remove(token, id);
             // Refresh list after successful removal
-            await fetchContacts();
+            await fetchContacts(); // TODO this is incorrect, don't fetch, remove directly from state
         } catch (err: any) {
             showToast(err.message || 'Error removing contact');
         }
@@ -78,6 +77,29 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
             setContacts([]); // Clear contacts if user logs out
         }
     }, [isAuthenticated, fetchContacts]); // IMPORTANT: Depend on fetchContacts to run when needed
+
+    // Real-time updates via WebSocket
+    useEffect(() => {
+        if (!socket) return;
+
+        socket.on("contacts:new", (contact) => {
+            setContacts((prev) => {
+                if (prev.length <= 0) {
+                    return [contact];
+                }
+                const lastId = prev[prev.length - 1].id;
+                const lastTimestamp = new Date(prev[prev.length - 1].createdAt).getTime();
+                if (contact.id > lastId || (new Date(contact.createdAt).getTime() - lastTimestamp) > 5000) {
+                    return [contact, ...prev]; // Contact must be more recent than the last one (with a tolerance for close timestamps)
+                }
+                return prev;
+            });
+        });
+
+        return () => {
+            socket?.off("contacts:new");
+        };
+    }, [socket]);
 
     return {
         contacts,

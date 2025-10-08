@@ -12,7 +12,7 @@ import { PrismaService } from './prisma/prisma.service';
 import { firstValueFrom } from "rxjs";
 import { UserDto } from "@common/dtos/user.dto";
 import { createClient, RedisClientType } from "redis";
-import { CONFIG } from "@common/config";
+import { CONFIG } from "./config";
 
 
 @Injectable()
