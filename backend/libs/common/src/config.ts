@@ -1,68 +1,81 @@
 import { config } from 'dotenv';
 import { join } from 'path';
-import { existsSync } from 'node:fs';
 
 const fallbackEnvPath = join(__dirname, '../../../../.env');
 console.log("Loading .env from:", fallbackEnvPath);
 
+// This remains the same to load a local .env file if available
 config({ path: fallbackEnvPath });
 
-// Helper to read required env vars
-function getRequiredEnvVar(key: string): string {
-    const value = process.env[key];
-    if (!value) {
-        throw new Error(`Missing required environment variable: ${key}`);
-    }
-    return value;
+// --- NEW OPTIONAL HELPERS ---
+
+// Helper to read optional env vars, returns undefined if missing
+function getOptionalEnvVar(key: string): string | undefined {
+    return process.env[key];
 }
 
-// Helper to parse numbers safely
-function getRequiredNumberEnvVar(key: string): number {
-    const value = getRequiredEnvVar(key);
+// Helper to read optional number env vars, returns undefined or falls back to a default value if missing or invalid
+function getOptionalNumberEnvVar(key: string, defaultValue?: number): number | undefined {
+    const value = getOptionalEnvVar(key);
+    if (!value) {
+        return defaultValue;
+    }
     const n = Number(value);
     if (isNaN(n)) {
-        throw new Error(`Environment variable ${key} must be a number, got: ${value}`);
+        console.warn(`Environment variable ${key} must be a number, got: ${value}. Using default: ${defaultValue}`);
+        return defaultValue;
     }
     return n;
 }
 
-// Build a DB URL from env vars with prefix (e.g. USERS, CONTACTS, MESSAGES, AUTH)
-function makeDbUrl(prefix: string): string {
-    const user = getRequiredEnvVar(`${prefix}_DB_USER`);
-    const pass = getRequiredEnvVar(`${prefix}_DB_PASSWORD`);
-    const host = getRequiredEnvVar(`${prefix}_DB_HOST`);
-    const port = getRequiredEnvVar(`${prefix}_DB_PORT`);
-    const name = getRequiredEnvVar(`${prefix}_DB_NAME`);
+// Build a DB URL from env vars with prefix, returns undefined if primary vars are missing
+function makeOptionalDbUrl(prefix: string): string | undefined {
+    // Check for the primary required variable. If it's missing, assume DB URL is optional.
+    const user = getOptionalEnvVar(`${prefix}_DB_USER`);
+    if (!user) {
+        return undefined; // DB URL is not configured
+    }
+
+    // If the user is present, attempt to construct the URL with potentially optional components
+    const pass = getOptionalEnvVar(`${prefix}_DB_PASSWORD`) || ''; // Use empty string if pass is missing
+    const host = getOptionalEnvVar(`${prefix}_DB_HOST`) || 'localhost';
+    const port = getOptionalEnvVar(`${prefix}_DB_PORT`) || '5432';
+    const name = getOptionalEnvVar(`${prefix}_DB_NAME`) || prefix.toLowerCase(); // Fallback to service name
+
     return `postgresql://${user}:${pass}@${host}:${port}/${name}`;
 }
 
+// --- CONFIGURATION ---
 
+// Set sensible defaults where the old code was required
+const DEFAULT_GATEWAY_PORT = 4000;
+const DEFAULT_REDIS_PORT = 6379;
 
 const usersHost =
-    process.env.USERS_HOST || (process.env.NODE_ENV === 'docker' ? 'users' : 'localhost');
+    getOptionalEnvVar('USERS_HOST') || (process.env.NODE_ENV === 'docker' ? 'users' : 'localhost');
 
 const contactsHost =
-    process.env.CONTACTS_HOST || (process.env.NODE_ENV === 'docker' ? 'contacts' : 'localhost');
+    getOptionalEnvVar('CONTACTS_HOST') || (process.env.NODE_ENV === 'docker' ? 'contacts' : 'localhost');
 
 const messagesHost =
-    process.env.MESSAGES_HOST || (process.env.NODE_ENV === 'docker' ? 'messages' : 'localhost');
+    getOptionalEnvVar('MESSAGES_HOST') || (process.env.NODE_ENV === 'docker' ? 'messages' : 'localhost');
 
 const authHost =
-    process.env.AUTH_HOST || (process.env.NODE_ENV === 'docker' ? 'auth' : 'localhost');
+    getOptionalEnvVar('AUTH_HOST') || (process.env.NODE_ENV === 'docker' ? 'auth' : 'localhost');
 
 const redisHost =
-    process.env.REDIS_HOST || (process.env.NODE_ENV === 'docker' ? 'redis' : '127.0.0.1');
+    getOptionalEnvVar('REDIS_HOST') || (process.env.NODE_ENV === 'docker' ? 'redis' : '127.0.0.1');
 
-const redisPort = getRequiredNumberEnvVar('REDIS_PORT');
+const redisPort = getOptionalNumberEnvVar('REDIS_PORT', DEFAULT_REDIS_PORT) as number;
 
-const redisUrl = process.env.REDIS_URL || `redis://${redisHost}:${redisPort}`;
+const redisUrl = getOptionalEnvVar('REDIS_URL') || `redis://${redisHost}:${redisPort}`;
 
 export const CONFIG = {
-    // Ports
-    GATEWAY_PORT: getRequiredNumberEnvVar('GATEWAY_PORT'),
-    REDIS_PORT: getRequiredNumberEnvVar('REDIS_PORT'),
+    // Ports - Now uses sensible defaults
+    GATEWAY_PORT: getOptionalNumberEnvVar('GATEWAY_PORT', DEFAULT_GATEWAY_PORT) as number,
+    REDIS_PORT: redisPort,
 
-    // Hosts
+    // Hosts - Now uses runtime or docker fallbacks
     AUTH_HOST: authHost,
     USERS_HOST: usersHost,
     CONTACTS_HOST: contactsHost,
@@ -70,12 +83,12 @@ export const CONFIG = {
     REDIS_HOST: redisHost,
     REDIS_URL : redisUrl,
 
-    // Databases (per service)
-    USERS_DB_URL: makeDbUrl('USERS'),
-    CONTACTS_DB_URL: makeDbUrl('CONTACTS'),
-    MESSAGES_DB_URL: makeDbUrl('MESSAGES'),
+    // Databases (per service) - Now completely optional
+    USERS_DB_URL: makeOptionalDbUrl('USERS'),
+    CONTACTS_DB_URL: makeOptionalDbUrl('CONTACTS'),
+    MESSAGES_DB_URL: makeOptionalDbUrl('MESSAGES'),
 
-    // JWT
-    JWT_SECRET: getRequiredEnvVar('JWT_SECRET'),
-    JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
+    // JWT - Now returns undefined if secret is missing
+    JWT_SECRET: getOptionalEnvVar('JWT_SECRET'),
+    JWT_EXPIRES_IN: getOptionalEnvVar('JWT_EXPIRES_IN'),
 };

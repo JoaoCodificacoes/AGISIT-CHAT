@@ -1,4 +1,4 @@
-const GATEWAY_BASE = process.env.NEXT_PUBLIC_GATEWAY_BASE || 'http://localhost:3001/api';
+const GATEWAY_BASE = process.env.NEXT_PUBLIC_API_BASE;
 
 async function request(path: string, opts: RequestInit = {}) {
     console.log(`Request: ${opts.method || 'GET'} ${GATEWAY_BASE}${path}`);

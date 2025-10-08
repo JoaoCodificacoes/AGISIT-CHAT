@@ -230,7 +230,7 @@ data:
   DATABASE_URL_MESSAGES: "postgresql://messages:messages@db-messages-service:5432/messages?schema=public"
   REDIS_HOST: "redis-service"
   REDIS_PORT: "6379"
-  GATEWAY_PORT: "4000"
+  GATEWAY_PORT: "3001"
 ---
 # === MIGRATION JOB ===
 apiVersion: batch/v1
@@ -388,12 +388,12 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: joaocodificacao/agisit-28:frontend
+          image: joaocodificacao/agisit-28:frontend-v3
           ports:
             - containerPort: 3000
           env:
             - name: NEXT_PUBLIC_API_BASE
-              value: "/api"
+              value: "http://34.13.208.22:30184/api"
 ---
 apiVersion: v1
 kind: Service
@@ -420,6 +420,7 @@ metadata:
     nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS, PATCH"
     nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization"
     nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+    redeploy-timestamp: "2"
 spec:
   ingressClassName: nginx
   rules:
@@ -438,4 +439,4 @@ spec:
               service:
                 name: gateway-service
                 port:
-                  number: 4000
+                  number: 3001
