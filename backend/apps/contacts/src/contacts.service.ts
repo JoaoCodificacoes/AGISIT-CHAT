@@ -7,19 +7,19 @@ import {UserDto} from "@common/dtos/user.dto";
 export class ContactsService {
   constructor(
       private prisma: PrismaService,
-      @Inject('USERS_SERVICE') private readonly usersClient: any,
+      @Inject('REDIS_SERVICE') private readonly redisService: any,
   ) {}
 
 
   private async getUserByUserId(userId: number): Promise<UserDto | null> {
       return firstValueFrom(
-          this.usersClient.send({ cmd: 'find_user_by_id' }, { id: userId }),
+          this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
       );
   }
 
   private async getUserByEmail(email: string): Promise<UserDto| null > {
       return firstValueFrom(
-          this.usersClient.send({ cmd: 'find_user_by_email' }, { email }),
+          this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
       );
   }
 

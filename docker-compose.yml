@@ -94,14 +94,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db-users
-      DB_PORT: 5432
-      DB_USER: users
-      DB_PASSWORD: users
-      DB_NAME: users
-      REDIS_URL: redis://redis:6379
-    ports:
-      - "${USERS_PORT}:${USERS_PORT}"
     depends_on:
       db-users:
         condition: service_healthy
@@ -116,8 +108,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-    ports:
-      - "${AUTH_PORT}:${AUTH_PORT}"
     depends_on:
       users:
         condition: service_started
@@ -132,14 +122,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db-contacts
-      DB_PORT: 5432
-      DB_USER: contacts
-      DB_PASSWORD: contacts
-      DB_NAME: contacts
-      REDIS_URL: redis://redis:6379
-    ports:
-      - "${CONTACTS_PORT}:${CONTACTS_PORT}"
     depends_on:
       db-contacts:
         condition: service_healthy
@@ -156,14 +138,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      DB_HOST: db-messages
-      DB_PORT: 5432
-      DB_USER: messages
-      DB_PASSWORD: messages
-      DB_NAME: messages
-      REDIS_URL: redis://redis:6379
-    ports:
-      - "${MESSAGES_PORT}:${MESSAGES_PORT}"
     depends_on:
       db-messages:
         condition: service_healthy
@@ -178,7 +152,6 @@ services:
       - ./.env
     environment:
       NODE_ENV: docker
-      REDIS_URL: redis://redis:6379
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     depends_on:

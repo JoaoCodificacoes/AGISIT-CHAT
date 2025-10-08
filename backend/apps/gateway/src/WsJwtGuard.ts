@@ -1,6 +1,7 @@
 import { Socket } from 'socket.io';
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import {CONFIG} from "@common/config";
 
 @Injectable()
 export class WsJwtGuard implements CanActivate {
@@ -15,7 +16,7 @@ export class WsJwtGuard implements CanActivate {
         }
 
         try {
-            const payload = this.jwtService.verify(token, { secret: process.env.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
+            const payload = this.jwtService.verify(token, { secret: CONFIG.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
             (client as any).user = payload; // attach user info like HTTP request
             return true;
         } catch (err) {

@@ -17,7 +17,7 @@ async function bootstrap() {
 
     await app.listen();
     Logger.log(
-        `Contacts microservice listening on TCP ${CONFIG.CONTACTS_PORT}`,
+        `Contacts microservice listening to Redis`,
         'Bootstrap'
     );
 }

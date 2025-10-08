@@ -10,18 +10,16 @@ export class GatewayController implements OnModuleInit {
     private readonly logger = new Logger(GatewayController.name);
 
     constructor(
-        @Inject('AUTH_SERVICE') private readonly authClient: ClientProxy,
-        @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
-        @Inject('MESSAGES_SERVICE') private readonly messagesClient: ClientProxy,
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
     ) {}
 
     async onModuleInit() {
         this.logger.log('Connecting to microservices...');
-        await this.authClient.connect()
+        await this.redisService.connect()
             .then(() => console.log('Auth client connected'))
             .catch(err => console.error('Auth client failed to connect', err));
-        await this.contactsClient.connect();
-        await this.messagesClient.connect();
+        await this.redisService.connect();
+        await this.redisService.connect();
         this.logger.log('Microservices connected!');
     }
 
@@ -36,7 +34,7 @@ export class GatewayController implements OnModuleInit {
     @Post('auth/login')
     async login(@Body() body: any) {
         this.logger.log(`POST /auth/login called with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.authClient.send({ cmd: 'auth_login' }, body));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'auth:login' }, body));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -44,7 +42,7 @@ export class GatewayController implements OnModuleInit {
     @Post('auth/register')
     async register(@Body() body: any) {
         this.logger.log(`POST /auth/register called with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.authClient.send({ cmd: 'auth_register' }, body));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'auth:register' }, body));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -61,7 +59,7 @@ export class GatewayController implements OnModuleInit {
     @Get('contacts')
     async listContacts(@Req() req: any) {
         this.logger.log(`GET /contacts called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'list_contacts' }, { userId: req.user.userId }));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:list_contacts' }, { userId: req.user.userId }));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -70,7 +68,7 @@ export class GatewayController implements OnModuleInit {
     @Post('contacts')
     async addContact(@Req() req: any, @Body() body: CreateContactDto) {
         this.logger.log(`POST /contacts called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'add_contact' }, { userId: req.user.userId, ...body }));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:add_contact' }, { userId: req.user.userId, ...body }));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -79,7 +77,7 @@ export class GatewayController implements OnModuleInit {
     @Delete('contacts/:id')
     async removeContact(@Req() req: any, @Param('id') id: string) {
         this.logger.log(`DELETE /contacts/${id} called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.contactsClient.send({ cmd: 'remove_contact' }, { userId: req.user.userId, id: Number(id) }));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:remove_contact' }, { userId: req.user.userId, id: Number(id) }));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -89,7 +87,7 @@ export class GatewayController implements OnModuleInit {
     @Get('messages/:contactId')
     async listMessages(@Req() req: any, @Param('contactId') contactId: string) {
         this.logger.log(`GET /messages/${contactId} called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.messagesClient.send({ cmd: 'list_messages' }, { userId: req.user.userId, contactId: Number(contactId) }));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'messages:list_messages' }, { userId: req.user.userId, contactId: Number(contactId) }));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -98,7 +96,7 @@ export class GatewayController implements OnModuleInit {
     @Post('messages')
     async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
         this.logger.log(`POST /messages called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.messagesClient.send({ cmd: 'send_message' }, { userId: req.user.userId, ...body }));
+        const result = await firstValueFrom(this.redisService.send({ cmd: 'messages:send_message' }, { userId: req.user.userId, ...body }));
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -108,8 +106,8 @@ export class GatewayController implements OnModuleInit {
     async getMe(@Req() req: any) {
         this.logger.log(`GET /users/me called for userId=${req.user.userId}`);
         const payload = { userId: req.user.userId, email: req.user.email };
-        this.logger.log(`Sending payload to authClient: ${JSON.stringify(payload)}`);
-        const user = await firstValueFrom(this.authClient.send({ cmd: 'auth_me' }, payload));
+        this.logger.log(`Sending payload to redisService: ${JSON.stringify(payload)}`);
+        const user = await firstValueFrom(this.redisService.send({ cmd: 'auth:me' }, payload));
         this.logger.log(`Response: ${JSON.stringify(user)}`);
         return user;
     }

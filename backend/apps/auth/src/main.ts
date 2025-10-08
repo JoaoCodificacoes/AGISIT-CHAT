@@ -17,7 +17,7 @@ async function bootstrap() {
 
 
     await app.listen();
-    Logger.log(`Auth microservice listening on TCP ${CONFIG.AUTH_PORT}`, 'Bootstrap');
+    Logger.log(`Auth microservice listening to Redis`, 'Bootstrap');
 }
 
 bootstrap();

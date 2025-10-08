@@ -9,7 +9,7 @@ import {CONFIG} from "@common/config";
 export class AuthService {
     private readonly logger = new Logger(AuthService.name);
     constructor(
-        @Inject('USERS_SERVICE') private readonly usersClient: ClientProxy,
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
         private readonly jwt: JwtService,
     ) {
         this.logger.log(`Redis URL from CONFIG: ${CONFIG.REDIS_URL}`);
@@ -19,14 +19,14 @@ export class AuthService {
 
     async register(email: string, password: string) {
         return firstValueFrom(
-            this.usersClient.send({ cmd: 'create_user' }, { email, password })
+            this.redisService.send({ cmd: 'users:create_user' }, { email, password })
         );
     }
 
     async login(email: string, password: string) {
 
         const user = await firstValueFrom(
-            this.usersClient.send({ cmd: 'find_user_by_email' }, { email })
+            this.redisService.send({ cmd: 'users:find_user_by_email' }, { email })
         );
 
         if (!user) throw new UnauthorizedException('Invalid credentials');

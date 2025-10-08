@@ -12,7 +12,7 @@ export class RedisBridge implements OnModuleInit {
 
     constructor(
         private readonly socketServer: SocketServer,
-        @Inject('CONTACTS_SERVICE') private readonly contactsClient: ClientProxy,
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
     ) {}
 
     async onModuleInit() {
@@ -49,7 +49,7 @@ export class RedisBridge implements OnModuleInit {
     private getContactFromId(contactId: number) {
         console.log("[REDIS] AAAAAAAAAAAAAAAAAAAAAAAAAAA Getting contact from ID: ", contactId); // TODO remove
         return firstValueFrom(
-            this.contactsClient.send({cmd: 'find_by_id'}, {id: contactId}),
+            this.redisService.send({cmd: 'find_by_id'}, {id: contactId}),
         );
     }
 

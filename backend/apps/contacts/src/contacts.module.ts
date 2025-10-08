@@ -7,7 +7,7 @@ import { CONFIG } from '@common/config';
 
 const clients = ClientsModule.register([
     {
-        name: 'USERS_SERVICE',
+        name: 'REDIS_SERVICE',
         transport: Transport.REDIS,
         options: {
             host: CONFIG.REDIS_HOST,
