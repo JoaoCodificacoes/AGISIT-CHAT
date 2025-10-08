@@ -1,4 +1,19 @@
-const GATEWAY_BASE = process.env.NEXT_PUBLIC_GATEWAY_BASE || 'http://localhost:3001/api';
+
+const BUILD_TIME_BASE = process.env.NEXT_PUBLIC_API_BASE;
+
+export const GATEWAY_BASE =
+    // 1. Try to read from the dynamic window object (Kubernetes)
+    typeof window !== 'undefined' && window.__RUNTIME_CONFIG__?.NEXT_PUBLIC_API_BASE
+        ? window.__RUNTIME_CONFIG__.NEXT_PUBLIC_API_BASE
+        // 2. Fallback to the build-time value (Local Dev, Docker build)
+        : BUILD_TIME_BASE;
+
+
+if (typeof GATEWAY_BASE === 'undefined') {
+    console.error("GATEWAY_BASE is undefined. Check your environment variable settings.");
+
+}
+
 
 async function request(path: string, opts: RequestInit = {}) {
     console.log(`Request: ${opts.method || 'GET'} ${GATEWAY_BASE}${path}`);
@@ -23,7 +38,18 @@ async function request(path: string, opts: RequestInit = {}) {
 
     if (!res.ok) {
         console.error(`Response error: ${res.status} ${res.statusText}`, data);
-        throw new Error(data || 'API request failed');
+
+
+        let errorMessage = 'API request failed';
+
+        if (typeof data === 'object' && data !== null && data.message) {
+
+            errorMessage = data.message;
+        } else if (typeof data === 'string' && data.length > 0) {
+            errorMessage = data;
+        }
+
+        throw new Error(errorMessage);
     }
 
     console.log(`Response: ${res.status} ${res.statusText}`, data);

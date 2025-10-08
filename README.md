@@ -16,6 +16,67 @@ docker compose build
 docker compose up
 ```
 
+First time mgmt
+```bash
+docker build -t mgmt .
+docker run --rm --name mgmt --hostname mgmt -v "$(pwd):/root" -d mgmt
+```
+
+```bash
+docker exec -it mgmt bash
+```
+Inside MGMT:
+- If no key
+```bash
+ ssh-keygen -t rsa -b 2048
+```
+
+- Terraform:
+```bash
+Terraform init
+Terraform plan
+Terraform apply
+```
+DONT FORGET TO TERRAFORM DESTROY AFTER!!!!!!!!!!
+
+- From terraform output do:
+```bash
+cat >> /etc/hosts << EOF
+34.13.208.22 master
+35.204.58.54 worker1
+34.32.134.224 worker2
+34.12.220.189 worker3
+EOF
+```
+- You may need this (not sure if it correct to do):
+```bash
+export ANSIBLE_SSH_CONTROL_PATH=none
+export ANSIBLE_HOST_KEY_CHECKING=False
+```
+
+```bash
+export ANSIBLE_CONFIG=ansible.cfg
+```
+
+```bash
+ ansible-playbook ansible-gcp-configure-nodes.yml 
+ ansible-playbook ansible-k8s-install.yml
+ ansible-playbook ansible-create-cluster.yml
+ ansible-playbook ansible-workers-join.yml
+ ansible-playbook ansible-start-deployment.yml
+ 
+```
+
+
+Apply Manifests:
+```bash
+kubectl apply -f k8s-all.yaml
+kubectl get pods -A
+kubectl get svc -A
+```
+Then do:
+```bash
+
 
 ## HOW TO RUN ONLY LOCALLY FOR NOW  // PROBABLY WRONG SETUP
 

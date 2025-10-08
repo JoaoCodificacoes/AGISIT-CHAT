@@ -1,9 +1,28 @@
-import { Controller, Get, Post, Delete, Param, Body, Req, UseGuards, OnModuleInit, Logger } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Post,
+    Delete,
+    Param,
+    Body,
+    Req,
+    UseGuards,
+    OnModuleInit,
+    Logger,
+    Inject,
+    HttpException,
+    HttpStatus,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { Inject } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { firstValueFrom } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CreateContactDto } from '@common/dtos/create-contact.dto';
+
+interface MicroserviceError {
+    message: string;
+    statusCode?: number;
+}
 
 @Controller()
 export class GatewayController implements OnModuleInit {
@@ -15,14 +34,34 @@ export class GatewayController implements OnModuleInit {
 
     async onModuleInit() {
         this.logger.log('Connecting to microservices...');
+
         await this.redisService.connect()
-            .then(() => console.log('Auth client connected'))
-            .catch(err => console.error('Auth client failed to connect', err));
-        await this.redisService.connect();
-        await this.redisService.connect();
+            .then(() => this.logger.log('Redis client connected successfully.'))
+            .catch(err => this.logger.error('Redis client failed to connect!', err));
         this.logger.log('Microservices connected!');
     }
 
+    // ----------------------------------------------------------------------
+    // Private Helper Method for Error Translation
+    // ----------------------------------------------------------------------
+    private handleMicroserviceError<T>() {
+        return catchError((err: MicroserviceError) => {
+            this.logger.error(`Microservice Error: ${JSON.stringify(err)}`);
+
+
+            const status = err.statusCode || HttpStatus.INTERNAL_SERVER_ERROR;
+
+
+            throw new HttpException(
+                err.message || 'Internal Server Error',
+                status
+            );
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // AUTH ROUTES
+    // ----------------------------------------------------------------------
 
     @UseGuards(AuthGuard('jwt'))
     @Get('auth/me')
@@ -34,7 +73,10 @@ export class GatewayController implements OnModuleInit {
     @Post('auth/login')
     async login(@Body() body: any) {
         this.logger.log(`POST /auth/login called with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'auth:login' }, body));
+
+        const result$ = this.redisService.send({ cmd: 'auth:login' }, body)
+            .pipe(this.handleMicroserviceError());
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -42,7 +84,11 @@ export class GatewayController implements OnModuleInit {
     @Post('auth/register')
     async register(@Body() body: any) {
         this.logger.log(`POST /auth/register called with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'auth:register' }, body));
+
+        const result$ = this.redisService.send({ cmd: 'auth:register' }, body)
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -51,15 +97,23 @@ export class GatewayController implements OnModuleInit {
     @Post('auth/logout')
     logout(@Req() req: any) {
         this.logger.log(`POST /auth/logout called for userId=${req.user.userId}`);
+
         return { loggedOut: true };
     }
 
-    // Contacts
+    // ----------------------------------------------------------------------
+    // CONTACTS ROUTES
+    // ----------------------------------------------------------------------
+
     @UseGuards(AuthGuard('jwt'))
     @Get('contacts')
     async listContacts(@Req() req: any) {
         this.logger.log(`GET /contacts called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:list_contacts' }, { userId: req.user.userId }));
+
+        const result$ = this.redisService.send({ cmd: 'contacts:list_contacts' }, { userId: req.user.userId })
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -68,7 +122,11 @@ export class GatewayController implements OnModuleInit {
     @Post('contacts')
     async addContact(@Req() req: any, @Body() body: CreateContactDto) {
         this.logger.log(`POST /contacts called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:add_contact' }, { userId: req.user.userId, ...body }));
+
+        const result$ = this.redisService.send({ cmd: 'contacts:add_contact' }, { userId: req.user.userId, ...body })
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -77,17 +135,28 @@ export class GatewayController implements OnModuleInit {
     @Delete('contacts/:id')
     async removeContact(@Req() req: any, @Param('id') id: string) {
         this.logger.log(`DELETE /contacts/${id} called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'contacts:remove_contact' }, { userId: req.user.userId, id: Number(id) }));
+
+        const result$ = this.redisService.send({ cmd: 'contacts:remove_contact' }, { userId: req.user.userId, id: Number(id) })
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
 
-    // Messages
+    // ----------------------------------------------------------------------
+    // MESSAGES ROUTES
+    // ----------------------------------------------------------------------
+
     @UseGuards(AuthGuard('jwt'))
     @Get('messages/:contactId')
     async listMessages(@Req() req: any, @Param('contactId') contactId: string) {
         this.logger.log(`GET /messages/${contactId} called for userId=${req.user.userId}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'messages:list_messages' }, { userId: req.user.userId, contactId: Number(contactId) }));
+
+        const result$ = this.redisService.send({ cmd: 'messages:list_messages' }, { userId: req.user.userId, contactId: Number(contactId) })
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
@@ -96,10 +165,18 @@ export class GatewayController implements OnModuleInit {
     @Post('messages')
     async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
         this.logger.log(`POST /messages called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
-        const result = await firstValueFrom(this.redisService.send({ cmd: 'messages:send_message' }, { userId: req.user.userId, ...body }));
+
+        const result$ = this.redisService.send({ cmd: 'messages:send_message' }, { userId: req.user.userId, ...body })
+            .pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
         return result;
     }
+
+    // ----------------------------------------------------------------------
+    // USERS ROUTES
+    // ----------------------------------------------------------------------
 
     @UseGuards(AuthGuard('jwt'))
     @Get('users/me')
@@ -107,11 +184,12 @@ export class GatewayController implements OnModuleInit {
         this.logger.log(`GET /users/me called for userId=${req.user.userId}`);
         const payload = { userId: req.user.userId, email: req.user.email };
         this.logger.log(`Sending payload to redisService: ${JSON.stringify(payload)}`);
-        const user = await firstValueFrom(this.redisService.send({ cmd: 'auth:me' }, payload));
+
+        const user$ = this.redisService.send({ cmd: 'auth:me' }, payload)
+            .pipe(this.handleMicroserviceError());
+
+        const user = await firstValueFrom(user$);
         this.logger.log(`Response: ${JSON.stringify(user)}`);
         return user;
     }
-
-
 }
-

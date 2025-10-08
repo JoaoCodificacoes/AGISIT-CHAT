@@ -11,7 +11,7 @@ resource "google_compute_firewall" "cluster_rules" {
   allow {
     protocol = "tcp"
     ports = ["80", "443", "30510",
-      "6443", "179", # Kubernetes API and Calico BGP
+      "6443", "179" # Kubernetes API and Calico BGP,
     ]
   }
 
@@ -21,5 +21,6 @@ resource "google_compute_firewall" "cluster_rules" {
   }
 
   source_ranges = ["0.0.0.0/0"]
-  target_tags = ["cluster"]
+  target_tags   = ["cluster"]
 }
+

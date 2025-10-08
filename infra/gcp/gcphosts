@@ -1,32 +1,29 @@
 # file: gcphosts
 
+master  ansible_host=34.13.208.22 ansible_user=ubuntu ansible_connection=ssh
+worker1 ansible_host=35.204.58.54 ansible_user=ubuntu ansible_connection=ssh
+worker2 ansible_host=34.32.134.224 ansible_user=ubuntu ansible_connection=ssh
+worker3 ansible_host=34.12.220.189 ansible_user=ubuntu ansible_connection=ssh
+
+[osmgmt]
+localhost           ansible_connection=local
+
+[master]
+master
+
+[targets]
+master
+worker1
+worker2
+worker3
+
+[workers]
+worker1
+worker2
+worker3
 
 
-#TODO FILL THE IPS
 
-# === Databases ===
-[db]
-db-users       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-db-contacts    ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-db-messages    ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
 
-# === Backend microservices ===
-[backend]
-users          ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-auth           ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-contacts       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-messages       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-gateway        ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-
-# === Frontend ===
-[frontend]
-frontend       ansible_host=XX.XX.XX.XX ansible_user=ubuntu ansible_connection=ssh
-
-# === Groups for combined operations ===
-[all-backend:children]
-db
-backend
-
-[all:children]
-all-backend
-frontend

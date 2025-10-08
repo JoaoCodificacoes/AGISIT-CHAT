@@ -1,9 +1,15 @@
-import {Injectable, NotFoundException, Inject, OnModuleInit, Logger } from '@nestjs/common';
-import {ClientProxy} from '@nestjs/microservices';
-import {firstValueFrom} from 'rxjs';
-import {PrismaService} from './prisma/prisma.service';
-import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "@common/config";
+import {
+    Injectable,
+    Inject,
+    OnModuleInit,
+    Logger,
+    HttpStatus
+} from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+import { PrismaService } from './prisma/prisma.service';
+import { createClient, RedisClientType } from "redis";
+import { CONFIG } from "./config";
 
 @Injectable()
 export class MessagesService implements OnModuleInit {
@@ -24,24 +30,31 @@ export class MessagesService implements OnModuleInit {
     }
 
     private async validateContact(userId: number, contactId: number) {
+        this.logger.debug(`Validating contact ID ${contactId} for user ID ${userId}`);
+
         const contact = await firstValueFrom(
-            this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId}),
+            this.redisService.send({ cmd: 'contacts:find_contact_by_id' }, { id: contactId }),
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
-            throw new NotFoundException('Contact not found');
+            this.logger.warn(`Contact validation failed for contact ID ${contactId}.`);
+
+            throw new RpcException({
+                message: 'Contact not found or does not belong to the user.',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
         }
 
         return contact;
     }
 
     async create(userId: number, contactId: number, content: string) {
-        //TODO validar o contacto sempre q mando uma msg eh crazy, se tou num chat ta valido, dps ver isto secalhar com redis cache eh safoda
+
         await this.validateContact(userId, contactId);
 
         const msg = await this.prisma.message.create({
-            data: {senderId: userId, contactId, content},
-            select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
+            data: { senderId: userId, contactId, content },
+            select: { id: true, senderId: true, contactId: true, content: true, createdAt: true },
         });
 
         await this.publishToRedis('messages:new', msg);
@@ -50,12 +63,13 @@ export class MessagesService implements OnModuleInit {
     }
 
     async list(userId: number, contactId: number) {
+
         await this.validateContact(userId, contactId);
 
         return this.prisma.message.findMany({
-            where: {contactId},
-            orderBy: {createdAt: 'asc'},
-            select: {id: true, senderId: true, contactId: true, content: true, createdAt: true},
+            where: { contactId },
+            orderBy: { createdAt: 'asc' },
+            select: { id: true, senderId: true, contactId: true, content: true, createdAt: true },
         });
     }
 
@@ -68,6 +82,4 @@ export class MessagesService implements OnModuleInit {
           await this.redisClient.publish(channel, JSON.stringify(content));
         }
     }
-
-
 }

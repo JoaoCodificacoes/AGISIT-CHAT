@@ -93,3 +93,162 @@ body {
 .message.error { color: #fee2e2; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25); }
 
 .site-footer { color: var(--muted); border-top: 1px solid var(--panel-border); padding: 16px 20px; text-align: center; background: rgba(2,6,23,0.35); }
+
+/* Add these new classes to app/globals.css */
+
+/* --- Layout and Structure --- */
+
+.account-page-section {
+    margin: 40px auto;
+    max-width: 720px;
+    position: relative;
+}
+
+.account-logout-container {
+    margin-top: 16px;
+}
+
+.section-divider {
+    margin: 24px 0;
+    border: none; /* Inherit border color, but remove default solid style */
+    border-top: 1px solid var(--panel-border); /* Explicitly set the top border */
+}
+
+/* --- Contact Form --- */
+
+.add-contact-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* --- Contact List --- */
+
+.contact-list {
+    margin-top: 16px;
+    list-style: none;
+    padding: 0;
+}
+
+.contact-item {
+    padding: 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.contact-item-details {
+    display: flex;
+    align-items: center;
+}
+
+
+.btn-remove-contact {
+    /* Styles that were inline for the red circle button */
+    background: #fde8e8; /* Lighter red background */
+    color: #b91c1c; /* Darker red text/icon color */
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-right: 8px;
+
+    transition: background 0.2s ease;
+}
+.btn-remove-contact:hover {
+    background: #f9d7d7;
+}
+
+
+/* --- Page Layout --- */
+
+.chat-page-section {
+    margin: 40px auto;
+    max-width: 720px;
+}
+
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* --- Chat Window Container --- */
+
+.message-window {
+    border: 1px solid var(--panel-border); /* Using existing border variable */
+    border-radius: 8px;
+    min-height: 240px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* Scrollbar styling for a cleaner look (optional, but good practice) */
+.message-window::-webkit-scrollbar {
+    width: 6px;
+}
+.message-window::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3); /* muted */
+    border-radius: 3px;
+}
+
+/* --- Empty State Message --- */
+
+.message-empty-state {
+    color: var(--text); /* Use the --text color */
+}
+
+/* --- Message Bubbles --- */
+
+.message-bubble {
+    padding: 8px 12px;
+    border-radius: 12px;
+    max-width: 70%;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 14px;
+}
+
+.message-mine {
+    align-self: flex-end;
+    background: #2563eb; /* Blue-600 */
+    color: #fff;
+    text-align: right;
+}
+
+.message-theirs {
+    align-self: flex-start;
+    background: #374151; /* Gray-700 */
+    color: #e5e7eb; /* Gray-200 */
+    text-align: left;
+}
+
+/* --- Timestamp --- */
+
+.message-timestamp {
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.message-mine .message-timestamp {
+    color: #d1d5db; /* Gray-300 */
+}
+
+.message-theirs .message-timestamp {
+    color: #9ca3af; /* Gray-400 */
+}
+
+/* --- Input Form --- */
+
+.message-form {
+    display: flex;
+    gap: 8px;
+}

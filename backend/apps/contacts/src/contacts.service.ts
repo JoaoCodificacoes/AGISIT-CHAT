@@ -1,9 +1,19 @@
-import {ConflictException, Inject, Injectable, Logger, NotFoundException, OnModuleInit} from '@nestjs/common';
-import {PrismaService} from './prisma/prisma.service';
-import {firstValueFrom} from "rxjs";
-import {UserDto} from "@common/dtos/user.dto";
-import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "@common/config";
+import {
+    ConflictException,
+    Inject,
+    Injectable,
+    Logger, // Add Logger for better debugging
+    NotFoundException,
+    OnModuleInit,
+    HttpStatus // Import HttpStatus for status codes
+} from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { PrismaService } from './prisma/prisma.service';
+import { firstValueFrom } from "rxjs";
+import { UserDto } from "@common/dtos/user.dto";
+import { createClient, RedisClientType } from "redis";
+import { CONFIG } from "@common/config";
+
 
 @Injectable()
 export class ContactsService implements OnModuleInit {
@@ -23,17 +33,17 @@ export class ContactsService implements OnModuleInit {
         this.logger.log('[CONTACTS_SERVICE] Connected to Redis');
     }
 
-  private async getUserByUserId(userId: number): Promise<UserDto | null> {
-      return firstValueFrom(
-          this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
-      );
-  }
+    private async getUserByUserId(userId: number): Promise<UserDto | null> {
+        return firstValueFrom(
+            this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
+        );
+    }
 
-  private async getUserByEmail(email: string): Promise<UserDto| null > {
-      return firstValueFrom(
-          this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
-      );
-  }
+    private async getUserByEmail(email: string): Promise<UserDto| null > {
+        return firstValueFrom(
+            this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
+        );
+    }
 
     async list(userId: number) {
         const pairs = await this.prisma.contact.findMany({
@@ -52,8 +62,13 @@ export class ContactsService implements OnModuleInit {
             pairs.map(async (p) => {
                 const otherId = p.userAId === userId ? p.userBId : p.userAId;
                 const otherUser = await this.getUserByUserId(otherId);
+
                 if (!otherUser) {
-                    throw new NotFoundException('User not found');
+                    this.logger.error(`User service failed to find user ID: ${otherId}`);
+                    throw new RpcException({
+                        message: `User with ID ${otherId} not found.`,
+                        statusCode: HttpStatus.NOT_FOUND,
+                    });
                 }
 
                 return {
@@ -72,13 +87,26 @@ export class ContactsService implements OnModuleInit {
         const user = await this.getUserByUserId(userId);
 
         if (!targetUser) {
-            throw new NotFoundException('Target email is not registered');
+            this.logger.warn(`Add contact failed: Target email ${email} not registered.`);
+            throw new RpcException({
+                message: 'Target email is not registered',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
         }
         if (!user) {
-            throw new NotFoundException('User not found');
+            this.logger.error(`Add contact failed: Source user ID ${userId} not found.`);
+            throw new RpcException({
+                message: 'User not found',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
         }
         if (targetUser.id === userId) {
-            throw new ConflictException('Cannot add yourself as a contact');
+            this.logger.warn(`Add contact failed: User attempted to add self.`);
+
+            throw new RpcException({
+                message: 'Cannot add yourself as a contact',
+                statusCode: HttpStatus.CONFLICT,
+            });
         }
 
         const a = Math.min(userId, targetUser.id);
@@ -89,8 +117,8 @@ export class ContactsService implements OnModuleInit {
 
         try {
             const c = await this.prisma.contact.create({
-                data: {userAId: a, userBId: b},
-                select: {id: true, createdAt: true, userAId: true, userBId: true},
+                data: { userAId: a, userBId: b },
+                select: { id: true, createdAt: true, userAId: true, userBId: true },
             });
 
             contactID = c.id;
@@ -98,8 +126,14 @@ export class ContactsService implements OnModuleInit {
 
         } catch (e: any) {
             if (e?.code !== 'P2002') {
-                throw e;
+                this.logger.error('Unhandled database error during add contact:', e);
+                throw new RpcException({
+                    message: e.message || 'Database operation failed',
+                    statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+                });
             }
+
+            this.logger.warn(`Add contact failed: Contact already exists.`);
 
             const existing = await this.prisma.contact.findFirst({
                 where: {userAId: a, userBId: b},
@@ -139,31 +173,36 @@ export class ContactsService implements OnModuleInit {
 
 
     async remove(userId: number, contactId: number) {
-    const contact = await this.prisma.contact.findUnique({
-      where: { id: contactId },
-      select: { id: true, userAId: true, userBId: true },
-    });
+        const contact = await this.prisma.contact.findUnique({
+            where: { id: contactId },
+            select: { id: true, userAId: true, userBId: true },
+        });
 
-    if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
-      throw new NotFoundException('Contact not found or not owned by the user');
+        if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
+            this.logger.warn(`Remove contact failed: ID ${contactId} not found or not owned by ${userId}.`);
+
+            throw new RpcException({
+                message: 'Contact not found or not owned by the user',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
+        }
+
+        await this.prisma.contact.delete({ where: { id: contactId } });
+
+        return { message: 'Contact deleted successfully' };
     }
 
-    await this.prisma.contact.delete({ where: { id: contactId } });
-
-    return { message: 'Contact deleted successfully' };
-  }
-
-  async findById(id: number) {
-      return this.prisma.contact.findUnique({
-          where: { id },
-          select: {
-              id: true,
-              createdAt: true,
-              userAId: true,
-              userBId: true,
-          },
-      });
-  }
+    async findById(id: number) {
+        return this.prisma.contact.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                createdAt: true,
+                userAId: true,
+                userBId: true,
+            },
+        });
+    }
 
     private async publishToRedis<T>(
         channel: string,

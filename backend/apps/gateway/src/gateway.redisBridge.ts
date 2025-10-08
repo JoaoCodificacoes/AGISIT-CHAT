@@ -1,9 +1,9 @@
 import {Injectable, OnModuleInit, Logger, Inject} from '@nestjs/common';
 import {createClient, RedisClientType} from 'redis';
 import { SocketServer } from './gateway.socketServer';
-import {CONFIG} from "@common/config";
 import {ClientProxy} from "@nestjs/microservices";
 import {firstValueFrom} from "rxjs";
+import {CONFIG} from "./config";
 
 @Injectable()
 export class RedisBridge implements OnModuleInit {

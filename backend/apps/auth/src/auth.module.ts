@@ -4,7 +4,7 @@ import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { JwtStrategy } from '@common/jwt.strategy';
-import { CONFIG } from '@common/config';
+import {CONFIG} from "./config";
 
 const clients = ClientsModule.register([
     {
@@ -13,7 +13,7 @@ const clients = ClientsModule.register([
         options: {
             host: CONFIG.REDIS_HOST,
             port: CONFIG.REDIS_PORT,
-            retryAttempts: 5,
+            retryAttempts: Infinity,
             retryDelay: 3000,
         },
     },
