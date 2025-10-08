@@ -7,11 +7,6 @@ interface ToastNotificationProps {
     isVisible: boolean;
 }
 
-/**
- * Renders a small, temporary notification for user feedback (e.g., success or error).
- * @param message The text content of the notification.
- * @param isVisible Controls the visibility/opacity for CSS transitions.
- */
 export default function ToastNotification({ message, isVisible }: ToastNotificationProps) {
     if (!message) {
         return null;
