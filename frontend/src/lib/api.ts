@@ -38,7 +38,18 @@ async function request(path: string, opts: RequestInit = {}) {
 
     if (!res.ok) {
         console.error(`Response error: ${res.status} ${res.statusText}`, data);
-        throw new Error(data || 'API request failed');
+
+
+        let errorMessage = 'API request failed';
+
+        if (typeof data === 'object' && data !== null && data.message) {
+
+            errorMessage = data.message;
+        } else if (typeof data === 'string' && data.length > 0) {
+            errorMessage = data;
+        }
+
+        throw new Error(errorMessage);
     }
 
     console.log(`Response: ${res.status} ${res.statusText}`, data);

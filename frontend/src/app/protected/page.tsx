@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {authApi, contactsApi} from "../../lib/api";
 import { useSocket } from "../components/SocketProvider";
+import ToastNotification from "../components/ToastNotification";
 
 export default function ProtectedPage() {
     const router = useRouter();
@@ -121,26 +122,7 @@ export default function ProtectedPage() {
                 <button className="btn" type="submit">Add</button>
             </form>
 
-            {toast && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    style={{
-                        marginTop: 8,
-                        padding: '10px 12px',
-                        borderRadius: 6,
-                        background: '#fde8e8',
-                        border: '1px solid #f5c2c7',
-                        color: '#b91c1c',
-                        fontSize: 14,
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
-                        opacity: toastVisible ? 1 : 0,
-                        transition: 'opacity 0.5s ease',
-                    }}
-                >
-                    {toast}
-                </div>
-            )}
+            <ToastNotification message={toast} isVisible={toastVisible} />
 
             <ul style={{ marginTop: 16 }}>
                 {contacts.length === 0 && <li>No Contact Found.</li>}
