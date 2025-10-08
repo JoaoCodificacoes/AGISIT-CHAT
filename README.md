@@ -41,11 +41,11 @@ DONT FORGET TO TERRAFORM DESTROY AFTER!!!!!!!!!!
 
 - From terraform output do:
 ```bash
-sudo cat >> /etc/hosts << EOF
-35.204.58.54 master
-34.6.41.233 worker1
+cat >> /etc/hosts << EOF
+34.13.208.22 master
+35.204.58.54 worker1
 34.32.134.224 worker2
-34.13.208.22 worker3
+34.12.220.189 worker3
 EOF
 ```
 - You may need this (not sure if it correct to do):
@@ -59,8 +59,12 @@ export ANSIBLE_CONFIG=ansible.cfg
 ```
 
 ```bash
- ansible-playbook ansible-gcp-configure-nodes.yml (ainda nao resolvi o gcphost)
- ansible-playbook ansible-k8s-install.ym
+ ansible-playbook ansible-gcp-configure-nodes.yml 
+ ansible-playbook ansible-k8s-install.yml
+ ansible-playbook ansible-create-cluster.yml
+ ansible-playbook ansible-workers-join.yml
+ ansible-playbook ansible-start-deployment.yml
+ 
 ```
 
 
