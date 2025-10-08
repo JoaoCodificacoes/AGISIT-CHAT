@@ -1,4 +1,4 @@
-import {Logger, UnauthorizedException, UseGuards} from '@nestjs/common';
+import {Logger, OnModuleInit, UnauthorizedException, UseGuards} from '@nestjs/common';
 import {
     WebSocketGateway,
     WebSocketServer,
@@ -12,6 +12,8 @@ import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "./config";
+import {createClient, RedisClientType} from "redis";
+import {RedisUsersOnlineRepository} from "./gateway.redisUsersOnlineRepository";
 
 @WebSocketGateway({
     namespace: '/api', // Default namespace
@@ -25,12 +27,14 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     server!: Server; // This will be initialized by the framework
 
     private readonly logger = new Logger(SocketServer.name);
-    private onlineUsers: Map<number, string> = new Map();
 
-    constructor(private readonly jwtService: JwtService) {}
+    constructor(
+        private readonly jwtService: JwtService,
+        private readonly usersOnlineRepository: RedisUsersOnlineRepository,
+    ) {}
 
 
-    handleConnection(client: Socket) {
+    async handleConnection(client: Socket) { // TODO verify if async gives problems, if so remove await
         // Logic of WsJwtGuard here, because handleConnection doesn't support @UseGuards here
 
         const token = client.handshake.auth?.token;
@@ -41,9 +45,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
         try {
             const payload = this.jwtService.verify(token, { secret: CONFIG.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
             const userId = payload.sub;
-            if (!this.onlineUsers.has(userId)) {
-                this.onlineUsers.set(userId, client.id);
-            }
+            await this.usersOnlineRepository.setUserOnline(userId, client.id);
             console.log(`[WebSocket] Connected User ID: ${userId}; Socket ID: ${client.id}`);
 
             // TODO needs to update users list in contacts
@@ -54,11 +56,11 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
         }
     }
 
-    handleDisconnect(client: Socket) {
-        const userId = this.getUserIdFromSocket(client);
+    async handleDisconnect(client: Socket) {
+        const userId = await this.usersOnlineRepository.getUserIdFromSocket(client);
         if (userId) {
             console.log(`[WebSocket] Disconnect User ID: ${userId}`);
-            this.onlineUsers.delete(userId)
+            await this.usersOnlineRepository.deleteUserOnline(userId);
 
             // TODO needs to update users list in contacts
         }
@@ -80,10 +82,28 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     }
     */
 
-    private emitToUser(toUserId: number, tag: string, data: any) {
-        if (this.onlineUsers.has(toUserId)) {
+    async emitNewMessageToUser(toUserId: number, message: any) {
+        // Emit tag must be the same as in chat page from frontend
+        await this.emitToUser(toUserId, 'messages:new', message);
+    }
+
+    async emitOnlineUsers() {
+        this.emitToAll('usersOnline', await this.usersOnlineRepository.getAllOnlineUserIds());
+    }
+
+    async emitOnlineUsersToUser(toUserId: number) {
+        await this.emitToUser(toUserId, 'usersOnline', await this.usersOnlineRepository.getAllOnlineUserIds());
+    }
+
+    async emitNewContactToUser(toUserId: number, contact: any) {
+        // Emit tag must be the same as in protected page from frontend
+        await this.emitToUser(toUserId, 'contacts:new', contact);
+    }
+
+    private async emitToUser(toUserId: number, tag: string, data: any) {
+        if (await this.usersOnlineRepository.hasUserOnline(toUserId)) {
             this.logger.log(`Emitting to user ${toUserId} with tag ${tag} and data ${JSON.stringify(data)}`);
-            const clientId = this.onlineUsers.get(toUserId)
+            const clientId = await this.usersOnlineRepository.getUserOnlineSocketId(toUserId)
             if (clientId) {
                 this.server.to(clientId).emit(tag, data);
             }
@@ -94,27 +114,4 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
         this.server.emit(tag, data);
     }
 
-
-    emitNewMessageToUser(toUserId: number, message: any) {
-        // Emit tag must be the same as in chat page from frontend
-        this.emitToUser(toUserId, 'messages:new', message);
-    }
-
-    emitOnlineUsers() {
-        this.emitToAll('usersOnline', Array.from(this.onlineUsers.keys()));
-    }
-
-    emitOnlineUsersToUser(toUserId: number) {
-        this.emitToUser(toUserId, 'usersOnline', Array.from(this.onlineUsers.keys()));
-    }
-
-    private getUserIdFromSocket(client: Socket): number | undefined | null {
-        return Array.from(this.onlineUsers.entries())
-            .find(([_, socketId]) => socketId === client.id)?.[0];
-    }
-
-    emitNewContactToUser(toUserId: number, contact: any) {
-        // Emit tag must be the same as in protected page from frontend
-        this.emitToUser(toUserId, 'contacts:new', contact);
-    }
 }
