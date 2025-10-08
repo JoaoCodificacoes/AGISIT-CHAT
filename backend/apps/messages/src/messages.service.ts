@@ -3,7 +3,7 @@ import {ClientProxy} from '@nestjs/microservices';
 import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
 import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "@common/config";
+import {CONFIG} from "./config";
 
 @Injectable()
 export class MessagesService implements OnModuleInit {

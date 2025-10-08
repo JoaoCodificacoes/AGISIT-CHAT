@@ -6,8 +6,8 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '@common/jwt.strategy';
 import { SocketServer} from "./gateway.socketServer";
 import { WsJwtGuard } from "./WsJwtGuard";
-import { CONFIG } from '@common/config';
 import {RedisBridge} from "./gateway.redisBridge";
+import {CONFIG} from "./config";
 
 
 const microservices = ClientsModule.register([

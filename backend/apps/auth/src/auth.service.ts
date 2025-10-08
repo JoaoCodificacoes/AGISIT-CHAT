@@ -3,7 +3,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
-import {CONFIG} from "@common/config";
+import {CONFIG} from "./config";
 
 @Injectable()
 export class AuthService {

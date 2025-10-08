@@ -3,7 +3,7 @@ import { MessagesService } from './messages.service';
 import { MessagesController } from './messages.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { CONFIG } from '@common/config';
+import {CONFIG} from "./config";
 
 const clients = ClientsModule.register([
     {

@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { GatewayModule } from './gateway.module';
-import { CONFIG } from '@common/config';
+import {CONFIG} from "./config";
 
 async function bootstrap() {
     const app = await NestFactory.create(GatewayModule);

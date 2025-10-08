@@ -11,7 +11,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
-import {CONFIG} from "@common/config";
+import {CONFIG} from "./config";
 
 @WebSocketGateway({
     cors: {

@@ -1,4 +1,8 @@
-const GATEWAY_BASE = process.env.NEXT_PUBLIC_API_BASE;
+export const GATEWAY_BASE =
+    typeof window !== 'undefined'
+        ? window.__RUNTIME_CONFIG__?.NEXT_PUBLIC_API_BASE
+        : process.env.NEXT_PUBLIC_API_BASE;
+
 
 async function request(path: string, opts: RequestInit = {}) {
     console.log(`Request: ${opts.method || 'GET'} ${GATEWAY_BASE}${path}`);

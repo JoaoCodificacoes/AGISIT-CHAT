@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { Transport } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
 import { ContactsModule } from './contacts.module';
-import { CONFIG } from '@common/config';
+import {CONFIG} from "./config";
 
 async function bootstrap() {
     const app = await NestFactory.createMicroservice(ContactsModule, {
