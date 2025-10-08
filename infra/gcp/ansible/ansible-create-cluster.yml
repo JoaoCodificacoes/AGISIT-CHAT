@@ -32,22 +32,12 @@
       args:
         chdir: $HOME
 
-    - name: Wait for nginx Ingress Controller to be ready
-      shell: kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
-      args:
-        chdir: $HOME
-      ignore_errors: yes
 
     - name: Install local-path storage provisioner
       shell: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.24/deploy/local-path-storage.yaml
       args:
         chdir: $HOME
 
-    - name: Wait for storage provisioner to be ready
-      shell: kubectl wait --namespace local-path-storage --for=condition=ready pod --selector=app=local-path-provisioner --timeout=120s
-      args:
-        chdir: $HOME
-      ignore_errors: yes
 
     - name: Set local-path as default StorageClass
       shell: kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'

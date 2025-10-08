@@ -18,7 +18,7 @@ docker compose up
 
 First time mgmt
 ```bash
-ocker build -t mgmt .
+docker build -t mgmt .
 docker run --rm --name mgmt --hostname mgmt -v "$(pwd):/root" -d mgmt
 ```
 

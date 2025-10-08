@@ -171,8 +171,6 @@ services:
       context: ./frontend
     env_file:
       - ./.env
-    environment:
-      NEXT_PUBLIC_API_BASE: http://localhost:${GATEWAY_PORT}
     ports:
       - "3000:3000"
     depends_on:
