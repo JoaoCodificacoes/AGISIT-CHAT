@@ -48,5 +48,6 @@ export const DEFAULTS = {
     REDIS_PORT: getRequiredNumberEnvVar('REDIS_PORT'),
     REDIS_HOST: redisHost,
     REDIS_URL: redisUrl,
+    METRICS_PORT: getRequiredNumberEnvVar('METRICS_PORT'),
 
 };

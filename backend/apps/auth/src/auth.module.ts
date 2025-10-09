@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { AuthController } from './auth.controller';
-import { JwtModule } from '@nestjs/jwt';
-import { ClientsModule, Transport } from '@nestjs/microservices';
-import { JwtStrategy } from '@common/jwt.strategy';
+import {Module} from '@nestjs/common';
+import {AuthService} from './auth.service';
+import {AuthController} from './auth.controller';
+import {JwtModule} from '@nestjs/jwt';
+import {ClientsModule, Transport} from '@nestjs/microservices';
+import {JwtStrategy} from '@common/jwt.strategy';
 import {CONFIG} from "./config";
+import {AuthMetricsService} from "./auth.metrics.service";
 
 const clients = ClientsModule.register([
     {
@@ -23,11 +24,13 @@ const clients = ClientsModule.register([
     imports: [
         JwtModule.register({
             secret: CONFIG.JWT_SECRET,
-            signOptions: { expiresIn: CONFIG.JWT_EXPIRES_IN || '1h' },
+            signOptions: {expiresIn: CONFIG.JWT_EXPIRES_IN || '1h'},
         }),
         clients,
     ],
     controllers: [AuthController],
-    providers: [AuthService, JwtStrategy],
+    providers: [AuthService, JwtStrategy,AuthMetricsService],
+    exports: [AuthMetricsService],
 })
-export class AuthModule {}
+export class AuthModule {
+}
