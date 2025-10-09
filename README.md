@@ -76,17 +76,11 @@ GET SV port
 then connect using ip + port that u got with nginx , connect http btw with dont have https //TODO
 
 
-Apply Manifests:
-```bash
-kubectl apply -f k8s-all.yaml
-kubectl get pods -A
-kubectl get svc -A
-```
+
 Then do:
-```bash
-
-
 ## HOW TO RUN ONLY LOCALLY FOR NOW  // PROBABLY WRONG SETUP
+
+
 
 **DB:**
 docker still works
