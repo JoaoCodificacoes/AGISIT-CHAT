@@ -1,7 +1,7 @@
 import {Injectable, Logger, OnModuleInit} from '@nestjs/common';
 import Redis from 'ioredis';
 import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "./config";
+import {CONFIG} from "../config";
 import {Socket} from "socket.io";
 
 @Injectable()

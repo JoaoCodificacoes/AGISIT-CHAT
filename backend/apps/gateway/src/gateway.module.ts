@@ -4,11 +4,11 @@ import { GatewayController } from './gateway.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '@common/jwt.strategy';
-import { SocketServer} from "./gateway.socketServer";
-import { WsJwtGuard } from "./WsJwtGuard";
-import {RedisBridge} from "./gateway.redisBridge";
+import { SocketServer} from "./websocket/gateway.socketServer";
+import { WsJwtGuard } from "./websocket/WsJwtGuard";
+import {RedisBridge} from "./redis/gateway.redisBridge";
 import {CONFIG} from "./config";
-import {RedisUsersOnlineRepository} from "./gateway.redisUsersOnlineRepository";
+import {RedisUsersOnlineRepository} from "./redis/gateway.redisUsersOnlineRepository";
 
 
 const microservices = ClientsModule.register([
