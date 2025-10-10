@@ -16,15 +16,25 @@ export default function AddGroupForm({ contacts, onAddGroup }: AddGroupFormProps
     const [selectedContacts, setSelectedContacts] = useState<number[]>([]);
 
     const handleCheckboxChange = (id: number) => {
-        setSelectedContacts(prev =>
-            prev.includes(id) ? prev.filter(cid => cid !== id) : [...prev, id]
-        );
+        setSelectedContacts(prev => {
+            const newSelection = prev.includes(id) ? prev.filter(cid => cid !== id) : [...prev, id];
+            console.log('[DEBUG] Selected contacts updated:', newSelection);
+            return newSelection;
+        });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        console.log('[DEBUG] Submitting group with name:', name);
+        console.log('[DEBUG] Selected contacts on submit:', selectedContacts);
+
+        if (!name.trim()) {
+            console.warn('[DEBUG] Group name is empty, aborting submit.');
+            return;
+        }
+
         await onAddGroup(name, selectedContacts);
+
         setName('');
         setSelectedContacts([]);
     };
