@@ -8,6 +8,7 @@ import {useContacts} from "../hooks/useContacts";
 
 import AddContactForm from './../components/AddContactForm';
 import ContactList from './../components/ContactList';
+import {LoadingComponent} from "../components/LoadingComponent";
 
 export default function ProtectedPage() {
     const router = useRouter();
@@ -23,7 +24,7 @@ export default function ProtectedPage() {
         }
     }, [loading, isAuthenticated, router]);
 
-    if (loading) return <section className="card account-page-section">Loading...</section>;
+    if (loading) return <LoadingComponent />;
     if (!isAuthenticated) return null;
 
     return (

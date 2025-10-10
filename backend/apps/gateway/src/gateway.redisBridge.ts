@@ -29,6 +29,8 @@ export class RedisBridge implements OnModuleInit {
             // Verify the specific user receiver from the associated contact
             const contact = await this.getContactFromId(data.contactId);
 
+            this.logger.debug(`[REDIS] Subscriber associated contact to message ${data.id} : ${JSON.stringify(contact)}`)
+
             const receiverUserId = contact.userAId === data.senderId ? contact.userBId : contact.userAId;
 
             this.socketServer.emitNewMessageToUser(data.senderId, data);

@@ -11,6 +11,11 @@ export const SocketProvider = ({ token, children }: { token: string; children: R
     useEffect(() => {
         if (!token) return;
 
+        if (socket) {
+            socket.disconnect();
+            setSocket(null);
+        }
+
         const socketInstance = io(process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001/api", { // TODO change this URL to the specific gateway one
             auth: { token },
             transports: ["websocket"],
@@ -23,8 +28,9 @@ export const SocketProvider = ({ token, children }: { token: string; children: R
         socketInstance.on("connect", () =>
             console.log("Socket connected"));
 
-        socketInstance.on("disconnect", () =>
-            console.log("Socket disconnected"));
+        socketInstance.on("disconnect", () => {
+            console.log("Socket disconnected");
+        });
 
         socketInstance.on("connect_error", (err) => {
             console.error("Connection failed:", err.message);
@@ -33,6 +39,7 @@ export const SocketProvider = ({ token, children }: { token: string; children: R
 
         return () => {
             socketInstance.disconnect();
+            setSocket(null);
         };
     }, [token]);
 

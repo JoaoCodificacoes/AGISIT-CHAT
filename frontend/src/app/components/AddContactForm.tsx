@@ -11,7 +11,7 @@ export default function AddContactForm({ isAuthenticated, onAddContact }: AddCon
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isAuthenticated || !newEmail) return;
+        if (!isAuthenticated || !newEmail.trim()) return;
 
         try {
             await onAddContact(newEmail);

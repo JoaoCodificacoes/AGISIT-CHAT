@@ -44,10 +44,10 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
     // 2. Add Contact (C)
     const addContact = useCallback(async (email: string) => {
         const token = getToken();
-        if (!token) return;
+        if (!token || !email.trim()) return;
 
         try {
-            await contactsApi.add(token, email);
+            await contactsApi.add(token, email.trim());
         } catch (err: any) {
             showToast(err.message || 'Error adding contact');
             throw err; // Re-throw to allow form component to handle input reset if needed
@@ -79,11 +79,12 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
     }, [isAuthenticated, fetchContacts]); // IMPORTANT: Depend on fetchContacts to run when needed
 
     // Real-time updates via WebSocket
-    useEffect(() => {
+    useEffect(() => { // TODO add toast
         if (!socket) return;
 
         socket.on("contacts:new", (contact) => {
             setContacts((prev) => {
+                console.log("[useContacts] New contact received via WebSocket"); // TODO remove
                 if (prev.length <= 0) {
                     return [contact];
                 }
