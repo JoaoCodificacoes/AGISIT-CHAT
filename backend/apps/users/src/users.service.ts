@@ -2,44 +2,78 @@ import { Injectable, Logger, HttpStatus } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { PrismaService } from './prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { UsersMetricsService } from './users.metrics.service';
 
 @Injectable()
 export class UsersService {
     private readonly logger = new Logger(UsersService.name);
 
-    constructor(private prisma: PrismaService) {}
+    constructor(private prisma: PrismaService, private readonly metrics: UsersMetricsService) {}
 
     async create(email: string, password: string) {
         this.logger.log(`Attempting to create user: ${email}`);
+        const stopTimer = this.metrics.createUserDurationSeconds.startTimer({ status: 'failure' });
+        try {
+            const existing = await this.prisma.user.findUnique({ where: { email } });
 
-        const existing = await this.prisma.user.findUnique({ where: { email } });
+            if (existing) {
+                this.logger.warn(`User creation failed: Email already registered (${email})`);
+                this.metrics.recordCreateUser('email_conflict');
+                stopTimer();
+                throw new RpcException({
+                    message: 'Email already registered',
+                    statusCode: HttpStatus.CONFLICT
+                });
+            }
 
-        if (existing) {
-            this.logger.warn(`User creation failed: Email already registered (${email})`);
+            const hash = await bcrypt.hash(password, 10);
 
-            throw new RpcException({
-                message: 'Email already registered',
-                statusCode: HttpStatus.CONFLICT
+            const newUser = await this.prisma.user.create({
+                data: { email, password: hash },
+                select: { id: true, email: true }
             });
+
+            this.metrics.recordCreateUser('success');
+            stopTimer({ status: 'success' });
+            this.logger.log(`User created successfully with ID: ${newUser.id}`);
+            return newUser;
+        } catch (e) {
+            if (!(e instanceof RpcException)) {
+                this.metrics.recordCreateUser('failure');
+            }
+            stopTimer();
+            throw e;
         }
-
-        const hash = await bcrypt.hash(password, 10);
-
-        const newUser = await this.prisma.user.create({
-            data: { email, password: hash },
-            select: { id: true, email: true }
-        });
-
-        this.logger.log(`User created successfully with ID: ${newUser.id}`);
-        return newUser;
     }
 
     async findByEmail(email: string) {
-        return this.prisma.user.findUnique({ where: { email } });
+        try {
+            const res = await this.prisma.user.findUnique({ where: { email } });
+            if (!res) {
+                this.metrics.recordFindByEmail('not_found');
+            } else {
+                this.metrics.recordFindByEmail('success');
+            }
+            return res;
+        } catch (e) {
+            this.metrics.recordFindByEmail('failure');
+            throw e;
+        }
     }
 
     async findById(id: number) {
-        return this.prisma.user.findUnique({ where: { id } });
+        try {
+            const res = await this.prisma.user.findUnique({ where: { id } });
+            if (!res) {
+                this.metrics.recordFindById('not_found');
+            } else {
+                this.metrics.recordFindById('success');
+            }
+            return res;
+        } catch (e) {
+            this.metrics.recordFindById('failure');
+            throw e;
+        }
     }
 
 
@@ -52,12 +86,12 @@ export class UsersService {
         });
     }
     async findEmailById(id: number): Promise<string | null> {
-        const res = await this.prisma.user.findUnique({ where: { id }, select: { email: true } });
+        const res = await this.findById(id);
         return res?.email ?? null;
     }
 
     async findIdByEmail(email: string): Promise<number | null> {
-        const res = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+        const res = await this.findByEmail(email);
         return res?.id ?? null;
     }
 }
