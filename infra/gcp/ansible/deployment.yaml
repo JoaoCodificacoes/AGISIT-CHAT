@@ -1,4 +1,60 @@
-# === DATABASES ===
+# === DATABASE FOR GROUPS ===
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-groups-deployment
+spec:
+  selector:
+    matchLabels:
+      app: db-groups
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: db-groups
+    spec:
+      containers:
+        - name: postgres-groups
+          image: postgres:16
+          env:
+            - name: POSTGRES_USER
+              value: groups
+            - name: POSTGRES_PASSWORD
+              value: groups
+            - name: POSTGRES_DB
+              value: groups
+          volumeMounts:
+            - name: db-groups-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-groups-storage
+          persistentVolumeClaim:
+            claimName: db-groups-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-groups-service
+spec:
+  selector:
+    app: db-groups
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-groups-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -262,6 +318,13 @@ data:
   MESSAGES_DB_NAME: "messages"
   MESSAGES_DB_PORT: "5432"
 
+  # GROUPS DB
+  GROUPS_DB_HOST: "db-groups-service"
+  GROUPS_DB_USER: "groups"
+  GROUPS_DB_PASSWORD: "groups"
+  GROUPS_DB_NAME: "groups"
+  GROUPS_DB_PORT: "5432"
+
   # Redis
   REDIS_HOST: "redis-service"
   REDIS_PORT: "6379"
@@ -275,7 +338,7 @@ data:
   DATABASE_URL_USERS: "postgresql://users:users@db-users-service:5432/users?schema=public"
   DATABASE_URL_CONTACTS: "postgresql://contacts:contacts@db-contacts-service:5432/contacts?schema=public"
   DATABASE_URL_MESSAGES: "postgresql://messages:messages@db-messages-service:5432/messages?schema=public"
-
+  DATABASE_URL_GROUPS: "postgresql://groups:groups@db-groups:5432/groups?schema=public"
 
 
 ---
@@ -316,6 +379,53 @@ spec:
       restartPolicy: OnFailure
 ---
 # === MICROSERVICES (No exposed ports - communicate via Redis) ===
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: groups-deployment
+spec:
+  selector:
+    matchLabels:
+      app: groups
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: groups
+    spec:
+      initContainers:
+        - name: wait-for-db-groups
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Groups DB..."
+              until nc -z $GROUPS_DB_HOST $GROUPS_DB_PORT; do sleep 2; done
+              echo "Groups DB ready!"
+          envFrom:
+            - configMapRef:
+                name: app-config
+        - name: wait-for-redis
+          image: busybox
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Redis..."
+              until nc -z $REDIS_HOST $REDIS_PORT; do sleep 2; done
+              echo "Redis ready!"
+          envFrom:
+            - configMapRef:
+                name: app-config
+      containers:
+        - name: groups
+          image: joaocodificacao/agisit-28:groups
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
