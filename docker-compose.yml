@@ -51,6 +51,23 @@ services:
       timeout: 5s
       retries: 5
 
+  db-groups:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: groups
+      POSTGRES_PASSWORD: groups
+      POSTGRES_DB: groups
+    volumes:
+      - db_groups_data:/var/lib/postgresql/data
+    ports:
+      - "5436:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U groups" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   # === REDIS ===
   redis:
     image: redis:7
@@ -83,6 +100,23 @@ services:
         condition: service_healthy
 
   # === MICROSERVICES ===
+  groups:
+    build:
+      context: ./backend
+      dockerfile: ./apps/groups/Dockerfile
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: docker
+    depends_on:
+      db-groups:
+        condition: service_healthy
+      users:
+        condition: service_started
+
+      redis:
+        condition: service_healthy
+
   users:
     build:
       context: ./backend

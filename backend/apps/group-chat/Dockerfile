@@ -27,13 +27,13 @@ COPY --from=libs-builder backend/dist/libs ./dist/libs
 
 
 
-COPY apps/messages ./apps/messages
+COPY apps/groups ./apps/groups
 COPY nest-cli.json ./nest-cli.json
 COPY tsconfig.json ./tsconfig.json
 
-RUN npm run prisma:messages
+RUN npm run prisma:groups
 
-RUN npm run build:messages
+RUN npm run build:groups
 
 
 # ---------- Runtime Stage ----------
@@ -46,6 +46,6 @@ RUN npm ci --only=production
 
 # Copy compiled service and prebuilt libs
 COPY --from=builder backend/dist ./dist
-COPY --from=builder /backend/node_modules/@prisma-messages/client ./node_modules/@prisma-messages/client
+COPY --from=builder /backend/node_modules/@prisma-groups/client ./node_modules/@prisma-groups/client
 
-CMD ["node", "dist/apps/messages/main.js"]
+CMD ["node", "dist/apps/groups/main.js"]
