@@ -70,11 +70,14 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_get_user_by_id_attempts_total`,
             help: 'Total number of attempts to get a user by ID.',
             labelNames: ['status'],
+            registers: [this.registry],
         });
 
         this.getUserByEmailAttemptsTotal = new Counter({
             name: `${this.serviceName}_get_user_by_email_attempts_total`,
             help: 'Total number of attempts to get a user by email.',
+            labelNames: ['status'],
+            registers: [this.registry],
         });
 
     }
