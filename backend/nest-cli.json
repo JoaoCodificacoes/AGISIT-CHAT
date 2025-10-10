@@ -55,6 +55,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/gateway/tsconfig.json"
       }
+    },
+    "groups": {
+      "type": "application",
+      "root": "apps/groups",
+      "entryFile": "main",
+      "sourceRoot": "apps/groups/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/groups/tsconfig.json"
+      }
     }
   }
 }
