@@ -11,14 +11,8 @@ import { firstValueFrom } from 'rxjs';
 import { createClient, RedisClientType } from "redis";
 import { CONFIG } from "./config";
 import {UserDto} from "@common/dtos/user.dto";
+import {CreateGroupDto} from "@common/dtos/create-group.dto";
 
-
-
-
-interface GroupCreationDto {
-    name: string;
-    memberIds: number[];
-}
 
 
 @Injectable()
@@ -55,7 +49,7 @@ export class GroupsService implements OnModuleInit {
     }
 
 
-    async createGroup(creatorId: number, data: GroupCreationDto) {
+    async createGroup(creatorId: number, data: CreateGroupDto) {
         const initialMembers = Array.from(new Set([creatorId, ...data.memberIds]));
         await this.getUsersByIds(initialMembers);
 
@@ -157,11 +151,32 @@ export class GroupsService implements OnModuleInit {
 
     async leaveGroup(groupId: number, userId: number) {
         const membership = await this.getMembership(groupId, userId);
+        if (!membership) {
+            throw new RpcException({
+                message: 'User is not a member of this group.',
+                statusCode: HttpStatus.BAD_REQUEST,
+            });
+        }
+
         await this.prisma.groupMember.delete({
             where: { groupId_userId: { groupId, userId } },
         });
-        await this.publishToRedis('groups:member_left', { groupId, userId });
-        return { success: true };
+
+        const remainingMembers = await this.prisma.groupMember.count({
+            where: { groupId },
+        });
+
+        if (remainingMembers === 0) {
+            await this.prisma.group.delete({
+                where: { id: groupId },
+            });
+
+            await this.publishToRedis('groups:deleted', { groupId });
+            return { success: true, groupDeleted: true };
+        } else {
+            await this.publishToRedis('groups:member_left', { groupId, userId });
+            return { success: true, groupDeleted: false };
+        }
     }
 
     async removeMember(groupId: number, userId: number, removerId: number) {

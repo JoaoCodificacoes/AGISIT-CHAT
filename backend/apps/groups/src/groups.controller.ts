@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { GroupsService } from './groups.service';
+import {CreateGroupDto} from "@common/dtos/create-group.dto";
 
 @Controller()
 export class GroupsController {
@@ -9,9 +10,10 @@ export class GroupsController {
 
     @MessagePattern({ cmd: 'groups:create_group' })
     async createGroup(
-        @Payload() data: { creatorId: number; name: string; description?: string; memberIds: number[] }
+        @Payload() data: { creatorId: number; group: CreateGroupDto }
     ) {
-        return await this.groupsService.createGroup(data.creatorId, data);
+        const { creatorId, group } = data;
+        return await this.groupsService.createGroup(creatorId, group);
     }
 
     @MessagePattern({ cmd: 'groups:list_groups' })

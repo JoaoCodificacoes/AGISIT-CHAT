@@ -18,6 +18,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { firstValueFrom } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { CreateContactDto } from '@common/dtos/create-contact.dto';
+import {CreateGroupDto} from "@common/dtos/create-group.dto";
 
 interface MicroserviceError {
     message: string;
@@ -192,4 +193,47 @@ export class GatewayController implements OnModuleInit {
         this.logger.log(`Response: ${JSON.stringify(user)}`);
         return user;
     }
+
+
+    // ----------------------------------------------------------------------
+    // Groups ROUTES
+    // ----------------------------------------------------------------------
+
+    @UseGuards(AuthGuard('jwt'))
+    @Get('groups')
+    async listGroups(@Req() req: any) {
+        const result$ = this.redisService.send(
+            { cmd: 'groups:list_groups' },
+            { userId: req.user.userId }
+        ).pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
+        return result;
+    }
+
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('groups')
+    async createGroup(@Req() req: any, @Body() body: CreateGroupDto) {
+        const result$ = this.redisService.send(
+            { cmd: 'groups:create_group' },
+            { userId: req.user.userId, ...body }
+        ).pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
+        return result;
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post('groups/:id/leave')
+    async leaveGroup(@Req() req: any, @Param('id') id: string) {
+        const result$ = this.redisService.send(
+            { cmd: 'groups:leave_group' },
+            { groupId: Number(id), userId: req.user.userId }
+        ).pipe(this.handleMicroserviceError());
+
+        const result = await firstValueFrom(result$);
+        return result;
+    }
+
 }
