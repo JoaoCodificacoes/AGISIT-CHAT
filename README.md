@@ -112,9 +112,20 @@ else
   npm run start:all
   npm run prisma:migrate:all
 ```
+### Metrics:
+
+#### Docker:
+After Starting the Services  prometheus dashboard is acessible on :
+- http://localhost:9090
+
+And all the individual services scrapes on :
+- Users metrics → http://localhost:4001/metrics
+- Contacts metrics → http://localhost:4002/metrics
+- Messages metrics → http://localhost:4003/metrics
+- Auth metrics → http://localhost:4004/metrics
 
 
-FOR INDEPENDENT logs and stuff
+### FOR INDEPENDENT logs and stuff
 
 Open 6 terminals (one per service) and follow these steps 
 

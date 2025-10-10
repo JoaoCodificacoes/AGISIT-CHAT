@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'users'
+    static_configs:
+      - targets: ['users:4000']
+
+  - job_name: 'contacts'
+    static_configs:
+      - targets: ['contacts:4000']
+
+  - job_name: 'messages'
+    static_configs:
+      - targets: ['messages:4000']
+
+  - job_name: 'auth'
+    static_configs:
+      - targets: ['auth:4000']
