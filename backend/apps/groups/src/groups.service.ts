@@ -17,7 +17,6 @@ import {UserDto} from "@common/dtos/user.dto";
 
 interface GroupCreationDto {
     name: string;
-    description?: string;
     memberIds: number[];
 }
 
@@ -71,7 +70,6 @@ export class GroupsService implements OnModuleInit {
             const group = await this.prisma.group.create({
                 data: {
                     name: data.name,
-                    description: data.description,
                     creatorId: creatorId,
                     members: {
                         createMany: {

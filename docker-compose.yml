@@ -17,6 +17,7 @@ services:
       timeout: 5s
       retries: 5
 
+
   db-messages:
     image: postgres:16
     restart: unless-stopped
@@ -68,6 +69,7 @@ services:
       timeout: 5s
       retries: 5
 
+
   # === REDIS ===
   redis:
     image: redis:7
@@ -113,7 +115,6 @@ services:
         condition: service_healthy
       users:
         condition: service_started
-
       redis:
         condition: service_healthy
 
@@ -215,6 +216,7 @@ volumes:
   db_users_data:
   db_messages_data:
   db_contacts_data:
+  db_groups_data:
   redis_data:
 
 

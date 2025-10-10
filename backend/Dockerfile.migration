@@ -15,6 +15,7 @@ RUN npm install prisma --save-dev
 COPY apps/users/prisma ./apps/users/prisma
 COPY apps/contacts/prisma ./apps/contacts/prisma
 COPY apps/messages/prisma ./apps/messages/prisma
+COPY apps/groups/prisma ./apps/groups/prisma
 
 # Run all migrations
 CMD ["npm", "run", "prisma:deploy:all"]
