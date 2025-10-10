@@ -5,6 +5,12 @@ import {
     Logger,
     HttpStatus
 } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+import { PrismaService } from './prisma/prisma.service';
+import { createClient, RedisClientType } from "redis";
+import { CONFIG } from "./config";
+import { MessagesMetricsService } from './messages.metrics.service';
 import {ClientProxy, RpcException} from '@nestjs/microservices';
 import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
@@ -20,9 +26,9 @@ export class MessagesService implements OnModuleInit {
 
     constructor(
         private prisma: PrismaService,
-        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy, // microservice calls
-    ) {
-    }
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
+        private readonly metrics: MessagesMetricsService,
+    ) { }
 
     async onModuleInit() {
         this.redisClient = createClient({url: CONFIG.REDIS_URL});
@@ -36,13 +42,16 @@ export class MessagesService implements OnModuleInit {
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
+            this.metrics.recordValidateContact('failure');
             throw new RpcException({
                 message: 'Contact not found or does not belong to the user.',
                 statusCode: HttpStatus.NOT_FOUND,
             });
         }
 
-        return contact;
+            this.metrics.recordValidateContact('success');
+            return contact;
+
     }
 
     private async validateGroupMembership(userId: number, groupId: number) {
@@ -62,6 +71,7 @@ export class MessagesService implements OnModuleInit {
 
 
     async create(data: CreateMessageDto) {
+        const stopTimer = this.metrics.sendMessageDurationSeconds.startTimer({ status: 'failure' });
         const {userId, contactId, groupId, content} = data;
 
         if (contactId) await this.validateContact(userId, contactId);
@@ -72,18 +82,23 @@ export class MessagesService implements OnModuleInit {
             select: {id: true, senderId: true, contactId: true, groupId: true, content: true, createdAt: true},
         });
 
-        await this.publishToRedis('messages:new', msg);
+            await this.publishToRedis('messages:new', msg);
 
-        return msg;
+            this.metrics.recordSendMessage('success');
+            stopTimer({ status: 'success' });
+            return msg;
     }
 
 
     async list(data: ListMessagesDto) {
+        const stopTimer = this.metrics.listMessagesDurationSeconds.startTimer({ status: 'failure' });
         const {userId, contactId, groupId} = data;
 
         if (contactId) await this.validateContact(userId, contactId);
         if (groupId) await this.validateGroupMembership(userId, groupId);
 
+        this.metrics.recordListMessages('success');
+        stopTimer({ status: 'success' });
 
         return this.prisma.message.findMany({
             where: {

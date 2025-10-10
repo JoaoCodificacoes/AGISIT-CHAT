@@ -4,6 +4,7 @@ import { MessagesController } from './messages.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {CONFIG} from "./config";
+import { MessagesMetricsService } from './messages.metrics.service';
 
 const clients = ClientsModule.register([
     {
@@ -20,7 +21,8 @@ const clients = ClientsModule.register([
 
 @Module({
     imports: [clients],
-    providers: [MessagesService, PrismaService],
+    providers: [MessagesService, PrismaService, MessagesMetricsService],
     controllers: [MessagesController],
+    exports: [MessagesMetricsService],
 })
 export class MessagesModule {}
