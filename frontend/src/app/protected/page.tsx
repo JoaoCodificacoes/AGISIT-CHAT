@@ -1,21 +1,26 @@
 'use client';
-import React, {useEffect} from 'react';
-import {useRouter} from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import ToastNotification from "../components/ToastNotification";
-import {useToast} from '../hooks/useToast';
-import {useAuthStatus} from '../hooks/useAuthStatus';
-import {useContacts} from "../hooks/useContacts";
+import { useToast } from '../hooks/useToast';
+import { useAuthStatus } from '../hooks/useAuthStatus';
+import { useContacts } from "../hooks/useContacts";
+import { useGroups } from "../hooks/useGroups";
 
 import AddContactForm from './../components/AddContactForm';
 import ContactList from './../components/ContactList';
+import AddGroupForm from './../components/AddGroupForm';
+import GroupList from './../components/GroupList';
 
 export default function ProtectedPage() {
     const router = useRouter();
 
-    const {toast, toastVisible, showToast} = useToast();
-    const {email, loading, isAuthenticated, logout} = useAuthStatus();
-    const {contacts, addContact, removeContact} = useContacts(isAuthenticated, showToast);
+    const { toast, toastVisible, showToast } = useToast();
+    const { email, loading, isAuthenticated, logout } = useAuthStatus();
+    const { contacts, addContact, removeContact } = useContacts(isAuthenticated, showToast);
+    const { groups, createGroup, leaveGroup } = useGroups(isAuthenticated, showToast);
 
+    const [activeTab, setActiveTab] = useState<'contacts' | 'groups'>('contacts');
 
     useEffect(() => {
         if (!loading && !isAuthenticated) {
@@ -35,22 +40,50 @@ export default function ProtectedPage() {
                 <button className="btn" onClick={logout}>Logout</button>
             </div>
 
-            <hr className="section-divider"/>
+            <hr className="section-divider" />
 
-            <h3>Your contacts</h3>
+            <div className="flex justify-center gap-4 mb-4">
+                <button
+                    className={`btn ${activeTab === 'contacts' ? 'btn-active' : ''}`}
+                    onClick={() => setActiveTab('contacts')}
+                >
+                    Contacts
+                </button>
+                <button
+                    className={`btn ${activeTab === 'groups' ? 'btn-active' : ''}`}
+                    onClick={() => setActiveTab('groups')}
+                >
+                    Groups
+                </button>
+            </div>
 
-            <AddContactForm
-                isAuthenticated={isAuthenticated}
-                onAddContact={addContact}
-            />
+            <ToastNotification message={toast} isVisible={toastVisible} />
 
-            <ToastNotification message={toast} isVisible={toastVisible}/>
-
-
-            <ContactList
-                contacts={contacts}
-                removeContact={removeContact}
-            />
+            {activeTab === 'contacts' ? (
+                <>
+                    <h3>Your Contacts</h3>
+                    <AddContactForm
+                        isAuthenticated={isAuthenticated}
+                        onAddContact={addContact}
+                    />
+                    <ContactList
+                        contacts={contacts}
+                        removeContact={removeContact}
+                    />
+                </>
+            ) : (
+                <>
+                    <h3>Your Groups</h3>
+                    <AddGroupForm
+                        contacts={contacts}
+                        onAddGroup={createGroup}
+                    />
+                    <GroupList
+                        groups={groups}
+                        onLeaveGroup={leaveGroup}
+                    />
+                </>
+            )}
         </section>
     );
 }

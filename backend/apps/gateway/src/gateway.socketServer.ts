@@ -100,6 +100,12 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
         await this.emitToUser(toUserId, 'contacts:new', contact);
     }
 
+    async emitNewGroupToUser(toUserId: number, group: { groupId: number; groupName: string }) {
+        // Emit tag must match what your frontend is listening to
+        await this.emitToUser(toUserId, 'groups:new', group);
+    }
+
+
     private async emitToUser(toUserId: number, tag: string, data: any) {
         if (await this.usersOnlineRepository.hasUserOnline(toUserId)) {
             this.logger.log(`Emitting to user ${toUserId} with tag ${tag} and data ${JSON.stringify(data)}`);

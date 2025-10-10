@@ -2,8 +2,8 @@
 
 import {useEffect, useState} from 'react';
 import {useParams, useRouter} from 'next/navigation';
-import {messagesApi, authApi, usersApi} from '../../../../lib/api';
-import {useSocket} from "../../../components/SocketProvider";
+import {messagesApi, authApi, usersApi} from '../../../../../lib/api';
+import {useSocket} from "../../../../components/SocketProvider";
 
 interface Message {
     id: number;

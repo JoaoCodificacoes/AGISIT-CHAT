@@ -1,6 +1,6 @@
 import {Injectable, OnModuleInit, Logger, Inject} from '@nestjs/common';
 import {createClient, RedisClientType} from 'redis';
-import { SocketServer } from './gateway.socketServer';
+import {SocketServer} from './gateway.socketServer';
 import {ClientProxy} from "@nestjs/microservices";
 import {firstValueFrom} from "rxjs";
 import {CONFIG} from "./config";
@@ -13,10 +13,11 @@ export class RedisBridge implements OnModuleInit {
     constructor(
         private readonly socketServer: SocketServer,
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
-    ) {}
+    ) {
+    }
 
     async onModuleInit() {
-        this.redisClient = createClient({ url: CONFIG.REDIS_URL });
+        this.redisClient = createClient({url: CONFIG.REDIS_URL});
         this.redisClient.on("error", (err) =>
             this.logger.error("[REDIS] Error: ", err));
         await this.redisClient.connect();
@@ -36,7 +37,7 @@ export class RedisBridge implements OnModuleInit {
 
             if (data.groupId) {
                 const members = await firstValueFrom(
-                    this.redisService.send({ cmd: 'groups:get_membership_list' }, { groupId: data.groupId })
+                    this.redisService.send({cmd: 'groups:get_membership_list'}, {groupId: data.groupId})
                 );
 
                 members.forEach((member: { userId: number }) => {
@@ -53,6 +54,21 @@ export class RedisBridge implements OnModuleInit {
             this.socketServer.emitNewContactToUser(data.senderUserId, data.newContactForSender);
             this.socketServer.emitNewContactToUser(data.targetUserId, data.newContactForTarget);
         });
+
+        await this.redisClient.subscribe("groups:new", (groupJson) => {
+            const data = JSON.parse(groupJson);
+            this.logger.log(`[REDIS] Subscriber received new group: ${JSON.stringify(data)}`);
+
+            const {groupId, groupName, memberIds} = data;
+
+            memberIds.forEach((userId: number) => {
+                this.socketServer.emitNewGroupToUser(userId, {
+                    groupId,
+                    groupName
+                });
+            });
+        });
+
     }
 
     private getContactFromId(contactId: number) {

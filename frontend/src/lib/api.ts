@@ -1,4 +1,3 @@
-
 const BUILD_TIME_BASE = process.env.NEXT_PUBLIC_API_BASE;
 
 export const GATEWAY_BASE =
@@ -58,32 +57,52 @@ async function request(path: string, opts: RequestInit = {}) {
 
 // Auth endpoints
 export const authApi = {
-    me: (token: string) => request('/auth/me', { headers: { Authorization: `Bearer ${token}` } }),
+    me: (token: string) => request('/auth/me', {headers: {Authorization: `Bearer ${token}`}}),
     login: (email: string, password: string) =>
-        request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+        request('/auth/login', {method: 'POST', body: JSON.stringify({email, password})}),
     register: (email: string, password: string) =>
-        request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+        request('/auth/register', {method: 'POST', body: JSON.stringify({email, password})}),
     logout: (token: string) =>
-        request('/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
+        request('/auth/logout', {method: 'POST', headers: {Authorization: `Bearer ${token}`}}),
 };
 
 // Contacts endpoints
 export const contactsApi = {
-    list: (token: string) => request('/contacts', { headers: { Authorization: `Bearer ${token}` } }),
+    list: (token: string) => request('/contacts', {headers: {Authorization: `Bearer ${token}`}}),
     add: (token: string, email: string) =>
-        request('/contacts', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ email }) }),
+        request('/contacts', {
+            method: 'POST',
+            headers: {Authorization: `Bearer ${token}`},
+            body: JSON.stringify({email})
+        }),
     remove: (token: string, id: number) =>
-        request(`/contacts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }),
+        request(`/contacts/${id}`, {method: 'DELETE', headers: {Authorization: `Bearer ${token}`}}),
 };
 
 // Users endpoints
 export const usersApi = {
-    me: (token: string) => request('/users/me', { headers: { Authorization: `Bearer ${token}` } }),
+    me: (token: string) => request('/users/me', {headers: {Authorization: `Bearer ${token}`}}),
 };
 
 // Messages endpoints
 export const messagesApi = {
-    list: (token: string, contactId: number) => request(`/messages/${contactId}`, { headers: { Authorization: `Bearer ${token}` } }),
+    list: (token: string, contactId: number) => request(`/messages/${contactId}`, {headers: {Authorization: `Bearer ${token}`}}),
     send: (token: string, contactId: number, content: string) =>
-        request('/messages', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ contactId, content }) }),
+        request('/messages', {
+            method: 'POST',
+            headers: {Authorization: `Bearer ${token}`},
+            body: JSON.stringify({contactId, content})
+        }),
+};
+
+
+export const groupsApi = {
+    list: (token: string) => request('/groups', {headers: {Authorization: `Bearer ${token}`}}),
+    create: (token: string, data: { name: string; memberIds: number[] }) =>
+        request('/groups', {method: 'POST', headers: {Authorization: `Bearer ${token}`}, body: JSON.stringify(data)}),
+    leave: (token: string, groupId: number) =>
+        request(`/groups/${groupId}/leave`, {
+            method: 'POST',
+            headers: {Authorization: `Bearer ${token}`},
+        }),
 };

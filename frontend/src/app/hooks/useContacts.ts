@@ -14,19 +14,15 @@ interface UseContactsResult {
     removeContact: (id: number) => Promise<void>;
 }
 
-/**
- * Handles state and CRUD operations for the user's contact list.
- * @param isAuthenticated - Flag from useAuthStatus to trigger initial fetch.
- * @param showToast - Function from useToast to display error messages.
- */
+
 export function useContacts(isAuthenticated: boolean, showToast: (message: string) => void): UseContactsResult {
     const [contacts, setContacts] = useState<Contact[]>([]);
     const socket = useSocket();
 
-    // Simple helper to get the token (since this logic is common across contact functions)
+
     const getToken = useCallback(() => sessionStorage.getItem('token'), []);
 
-    // 1. Fetch Contacts (R) - Memoized for use in useEffect and other methods
+
     const fetchContacts = useCallback(async () => {
         const token = getToken();
         if (!token) return;

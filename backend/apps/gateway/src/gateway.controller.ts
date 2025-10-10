@@ -215,24 +215,33 @@ export class GatewayController implements OnModuleInit {
     @UseGuards(AuthGuard('jwt'))
     @Post('groups')
     async createGroup(@Req() req: any, @Body() body: CreateGroupDto) {
+        this.logger.log(`POST /groups called by userId=${req.user.userId} with body=${JSON.stringify(body)}`);
+
         const result$ = this.redisService.send(
             { cmd: 'groups:create_group' },
-            { userId: req.user.userId, ...body }
+            {
+                creatorId: req.user.userId,
+                group: body
+            }
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
+        this.logger.log(`Response from groups:create_group: ${JSON.stringify(result)}`);
         return result;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Post('groups/:id/leave')
     async leaveGroup(@Req() req: any, @Param('id') id: string) {
+        this.logger.log(`POST /groups/${id}/leave called by userId=${req.user.userId}`);
+
         const result$ = this.redisService.send(
             { cmd: 'groups:leave_group' },
             { groupId: Number(id), userId: req.user.userId }
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
+        this.logger.log(`Response from groups:leave_group: ${JSON.stringify(result)}`);
         return result;
     }
 

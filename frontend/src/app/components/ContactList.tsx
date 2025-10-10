@@ -31,7 +31,7 @@ export default function ContactList({ contacts, removeContact }: ContactListProp
                         </button>
                         {c.email}
                     </div>
-                    <button className="btn" onClick={() => router.push(`/protected/chat/${c.id}`)}>Chat</button>
+                    <button className="btn" onClick={() => router.push(`/protected/chat/contact/${c.id}`)}>Chat</button>
                 </li>
             ))}
         </ul>
