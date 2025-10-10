@@ -1,10 +1,22 @@
-import { IsInt, IsNotEmpty, IsString } from 'class-validator';
+import {IsInt, IsOptional, IsString, MinLength, Validate} from 'class-validator';
+import {ContactOrGroupValidator} from "./contact-or-group-validator";
 
 export class CreateMessageDto {
-  @IsInt()
-  contactId!: number;
+    @IsInt()
+    userId!: number;
 
-  @IsString()
-  @IsNotEmpty()
-  content!: string;
+    @IsOptional()
+    @IsInt()
+    contactId?: number;
+
+    @IsOptional()
+    @IsInt()
+    groupId?: number;
+
+    @IsString()
+    @MinLength(1)
+    content!: string;
+
+    @Validate(ContactOrGroupValidator)
+    _check?: any;
 }

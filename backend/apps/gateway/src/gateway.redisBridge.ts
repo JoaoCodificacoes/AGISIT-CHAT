@@ -26,15 +26,25 @@ export class RedisBridge implements OnModuleInit {
             const data = JSON.parse(messageJson);
             this.logger.log(`[REDIS] Subscriber received new message: ${JSON.stringify(data)}`);
 
-            // Verify the specific user receiver from the associated contact
-            const contact = await this.getContactFromId(data.contactId);
+            if (data.contactId) {
+                const contact = await this.getContactFromId(data.contactId);
+                const receiverUserId = contact.userAId === data.senderId ? contact.userBId : contact.userAId;
 
-            const receiverUserId = contact.userAId === data.senderId ? contact.userBId : contact.userAId;
+                await this.socketServer.emitNewMessageToUser(data.senderId, data);
+                await this.socketServer.emitNewMessageToUser(receiverUserId, data);
+            }
 
-            this.socketServer.emitNewMessageToUser(data.senderId, data);
-            this.socketServer.emitNewMessageToUser(receiverUserId, data);
+            if (data.groupId) {
+                const members = await firstValueFrom(
+                    this.redisService.send({ cmd: 'groups:get_membership_list' }, { groupId: data.groupId })
+                );
 
+                members.forEach((member: { userId: number }) => {
+                    this.socketServer.emitNewMessageToUser(member.userId, data);
+                });
+            }
         });
+
 
         // This channel is used to notify the frontend users about new contacts
         await this.redisClient.subscribe("contacts:new", (multipleContactJson) => {

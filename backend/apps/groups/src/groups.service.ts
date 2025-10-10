@@ -138,6 +138,76 @@ export class GroupsService implements OnModuleInit {
         return membership;
     }
 
+    async getMembershipList(groupId: number) {
+        const members = await this.prisma.groupMember.findMany({
+            where: { groupId },
+            select: { userId: true },
+        });
+
+        if (!members || members.length === 0) {
+            throw new RpcException({
+                message: 'Group not found or has no members',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
+        }
+
+        return members;
+    }
+
+
+    async leaveGroup(groupId: number, userId: number) {
+        const membership = await this.getMembership(groupId, userId);
+        await this.prisma.groupMember.delete({
+            where: { groupId_userId: { groupId, userId } },
+        });
+        await this.publishToRedis('groups:member_left', { groupId, userId });
+        return { success: true };
+    }
+
+    async removeMember(groupId: number, userId: number, removerId: number) {
+
+        const remover = await this.getMembership(groupId, removerId);
+        if (remover.role !== 'OWNER') {
+            throw new RpcException({
+                message: 'Only owners can remove members.',
+                statusCode: HttpStatus.FORBIDDEN,
+            });
+        }
+
+        await this.prisma.groupMember.delete({
+            where: { groupId_userId: { groupId, userId } },
+        });
+        await this.publishToRedis('groups:member_removed', { groupId, userId });
+        return { success: true };
+    }
+
+    async addMember(groupId: number, userIds: number[], adderId: number) {
+        const adderMembership = await this.getMembership(groupId, adderId);
+        if (adderMembership.role !== 'OWNER') {
+            throw new RpcException({
+                message: 'Only owners can add members.',
+                statusCode: HttpStatus.FORBIDDEN,
+            });
+        }
+
+        const users = await this.getUsersByIds(userIds);
+
+        const dataToCreate = users.map(user => ({
+            groupId,
+            userId: user.id,
+            role: 'MEMBER'
+        }));
+
+        await this.prisma.groupMember.createMany({ data: dataToCreate });
+
+        await this.publishToRedis('groups:members_added', {
+            groupId,
+            userIds: userIds
+        });
+
+        return { success: true, addedUserIds: userIds };
+    }
+
     private async publishToRedis<T>(
         channel: string,
         content: T
