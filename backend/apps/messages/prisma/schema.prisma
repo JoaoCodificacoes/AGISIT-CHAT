@@ -11,7 +11,8 @@ datasource db {
 model Message {
   id        Int      @id @default(autoincrement())
   senderId  Int
-  contactId Int
+  contactId Int?
+  groupId   Int?
   content   String
   createdAt DateTime @default(now())
 

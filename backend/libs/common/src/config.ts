@@ -49,5 +49,4 @@ export const DEFAULTS = {
     REDIS_HOST: redisHost,
     REDIS_URL: redisUrl,
 
-
 };

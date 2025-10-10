@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../../node_modules/@prisma-groups/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_GROUPS")
+}
+
+model Group {
+  id   Int    @id @default(autoincrement())
+  name String
+
+  creatorId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt // para dar pop up dps em primeiro
+
+  members GroupMember[]
+}
+
+model GroupMember {
+  userId  Int
+  groupId Int
+
+  role     String   @default("MEMBER")
+  joinedAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
