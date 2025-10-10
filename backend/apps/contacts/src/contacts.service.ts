@@ -13,6 +13,7 @@ import { firstValueFrom } from "rxjs";
 import { UserDto } from "@common/dtos/user.dto";
 import { createClient, RedisClientType } from "redis";
 import { CONFIG } from "./config";
+import {ContactsMetricsService} from "./contacts.metrics.service";
 
 
 @Injectable()
@@ -23,7 +24,8 @@ export class ContactsService implements OnModuleInit {
     constructor(
         private prisma: PrismaService,
         @Inject('REDIS_SERVICE') private readonly redisService: any,
-    ) { }
+        private readonly metrics: ContactsMetricsService
+) { }
 
     async onModuleInit() {
         this.redisClient = createClient({
@@ -34,28 +36,47 @@ export class ContactsService implements OnModuleInit {
     }
 
     private async getUserByUserId(userId: number): Promise<UserDto | null> {
-        return firstValueFrom(
-            this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
-        );
+        try {
+            const result = await firstValueFrom(
+                this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
+            ) as UserDto | null;
+            this.metrics.recordGetUserById('success');
+            return result;
+        }
+        catch (error) {
+            this.metrics.recordGetUserById('failure');
+            throw error;
+        }
+
     }
 
     private async getUserByEmail(email: string): Promise<UserDto| null > {
-        return firstValueFrom(
-            this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
-        );
+        try {
+            const result = await firstValueFrom(
+                this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
+            ) as UserDto | null;
+            this.metrics.recordGetUserByEmail('success');
+            return result;
+        }
+        catch (error) {
+            this.metrics.recordGetUserByEmail('failure');
+            throw error;
+        }
     }
 
     async list(userId: number) {
-        const pairs = await this.prisma.contact.findMany({
-            where: { OR: [{ userAId: userId }, { userBId: userId }] },
-            orderBy: { createdAt: 'desc' },
-            select: {
-                id: true,
-                createdAt: true,
-                userAId: true,
-                userBId: true,
-            },
-        });
+        const stopListContactsTimer = this.metrics.listContactsDurationSeconds.startTimer({ status: 'failure' });
+        try {
+            const pairs = await this.prisma.contact.findMany({
+                where: { OR: [{ userAId: userId }, { userBId: userId }] },
+                orderBy: { createdAt: 'desc' },
+                select: {
+                    id: true,
+                    createdAt: true,
+                    userAId: true,
+                    userBId: true,
+                },
+            });
 
         // Enrich with emails from Users service
         const enriched = await Promise.all(
@@ -63,31 +84,45 @@ export class ContactsService implements OnModuleInit {
                 const otherId = p.userAId === userId ? p.userBId : p.userAId;
                 const otherUser = await this.getUserByUserId(otherId);
 
-                if (!otherUser) {
-                    this.logger.error(`User service failed to find user ID: ${otherId}`);
-                    throw new RpcException({
-                        message: `User with ID ${otherId} not found.`,
-                        statusCode: HttpStatus.NOT_FOUND,
-                    });
-                }
+                    if (!otherUser) {
+                        this.logger.error(`User service failed to find user ID: ${otherId}`);
+                        this.metrics.recordListContacts('failure_to_retrieve_email');
+                        stopListContactsTimer();
+                        throw new RpcException({
+                            message: `User with ID ${otherId} not found.`,
+                            statusCode: HttpStatus.NOT_FOUND,
+                        });
+                    }
 
-                return {
-                    id: p.id,
-                    email: otherUser.email,
-                    createdAt: p.createdAt,
-                };
-            }),
-        );
+                    return {
+                        id: p.id,
+                        email: otherUser.email,
+                        createdAt: p.createdAt,
+                    };
+                }),
+            );
 
-        return enriched;
+            this.metrics.recordListContacts('success');
+            stopListContactsTimer({ status: 'success' });
+            return enriched;
+        } catch (e) {
+            this.metrics.recordListContacts('failure');
+            stopListContactsTimer();
+            throw e;
+        }
     }
+
 
     async add(userId: number, email: string) {
         const targetUser = await this.getUserByEmail(email);
         const user = await this.getUserByUserId(userId);
 
+        const stopAddContactTimer = this.metrics.addContactDurationSeconds.startTimer({status: 'failure'});
+
         if (!targetUser) {
             this.logger.warn(`Add contact failed: Target email ${email} not registered.`);
+            this.metrics.recordAddContact('email_not_registered');
+            stopAddContactTimer();
             throw new RpcException({
                 message: 'Target email is not registered',
                 statusCode: HttpStatus.NOT_FOUND,
@@ -95,6 +130,8 @@ export class ContactsService implements OnModuleInit {
         }
         if (!user) {
             this.logger.error(`Add contact failed: Source user ID ${userId} not found.`);
+            this.metrics.recordAddContact('user_not_found');
+            stopAddContactTimer();
             throw new RpcException({
                 message: 'User not found',
                 statusCode: HttpStatus.NOT_FOUND,
@@ -102,6 +139,8 @@ export class ContactsService implements OnModuleInit {
         }
         if (targetUser.id === userId) {
             this.logger.warn(`Add contact failed: User attempted to add self.`);
+            this.metrics.recordAddContact('target_is_the_same_as_user')
+            stopAddContactTimer();
 
             throw new RpcException({
                 message: 'Cannot add yourself as a contact',
@@ -127,6 +166,8 @@ export class ContactsService implements OnModuleInit {
         } catch (e: any) {
             if (e?.code !== 'P2002') {
                 this.logger.error('Unhandled database error during add contact:', e);
+                this.metrics.recordAddContact('failure');
+                stopAddContactTimer();
                 throw new RpcException({
                     message: e.message || 'Database operation failed',
                     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -141,6 +182,9 @@ export class ContactsService implements OnModuleInit {
             });
 
             if (!existing) {
+                this.logger.error('Contact not found after creation');
+                this.metrics.recordAddContact('failure');
+                stopAddContactTimer();
                 throw new Error('Contact not found after creation');
             }
 
@@ -168,11 +212,15 @@ export class ContactsService implements OnModuleInit {
             senderUserId: user.id
         });
 
+        this.metrics.recordAddContact('success');
+        stopAddContactTimer({status: 'success'});
+
         return newContactForSender;
     }
 
 
     async remove(userId: number, contactId: number) {
+        const stopRemoveContactTimer = this.metrics.removeContactDurationSeconds.startTimer({ status: 'failure' });
         const contact = await this.prisma.contact.findUnique({
             where: { id: contactId },
             select: { id: true, userAId: true, userBId: true },
@@ -180,7 +228,8 @@ export class ContactsService implements OnModuleInit {
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
             this.logger.warn(`Remove contact failed: ID ${contactId} not found or not owned by ${userId}.`);
-
+            this.metrics.recordRemoveContact('not_found_or_unauthorized');
+            stopRemoveContactTimer();
             throw new RpcException({
                 message: 'Contact not found or not owned by the user',
                 statusCode: HttpStatus.NOT_FOUND,
@@ -188,6 +237,8 @@ export class ContactsService implements OnModuleInit {
         }
 
         await this.prisma.contact.delete({ where: { id: contactId } });
+        this.metrics.recordRemoveContact('success');
+        stopRemoveContactTimer({ status: 'success' });
 
         return { message: 'Contact deleted successfully' };
     }

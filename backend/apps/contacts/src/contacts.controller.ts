@@ -2,49 +2,87 @@ import { Controller, Logger } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 import { ContactsService } from './contacts.service';
 import { ContactDto } from '@common/dtos/contact.dto';
+import {ContactsMetricsService} from "./contacts.metrics.service";
 
 @Controller()
 export class ContactsController {
     private readonly logger = new Logger(ContactsController.name);
 
-    constructor(private readonly contactsService: ContactsService) {}
+    constructor(
+        private readonly contactsService: ContactsService,
+        private readonly metricsService: ContactsMetricsService,
+    ) {}
 
     @MessagePattern({ cmd: 'contacts:list_contacts'})
     async listContacts(@Payload() data: { userId: number }) {
         this.logger.log(`Received list_contacts for userId: ${data.userId}`);
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:list_contacts' });
 
-        return await this.contactsService.list(data.userId);
+        try {
+            const result = await this.contactsService.list(data.userId);
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        }
+        catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
     }
 
     @MessagePattern({ cmd: 'contacts:add_contact' })
     async addContact(@Payload() data: { userId: number; email: string }) {
         this.logger.log(`Received add_contact for userId: ${data.userId}, email: ${data.email}`);
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:add_contact' });
+        try {
+            const result = await this.contactsService.add(data.userId, data.email);
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        } catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
 
-        return await this.contactsService.add(data.userId, data.email);
+
     }
 
     @MessagePattern({ cmd: 'contacts:remove_contact' })
     async removeContact(@Payload() data: { userId: number; id: number }) {
         this.logger.log(`Received remove_contact for userId: ${data.userId}, contactId: ${data.id}`);
-        return await this.contactsService.remove(data.userId, data.id);
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:remove_contact' });
+        try {
+            const result = await this.contactsService.remove(data.userId, data.id);
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        } catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
     }
 
     @MessagePattern({ cmd: 'contacts:find_contact_by_id'})
     async findById(@Payload() data: { id: number }) {
         this.logger.log(`Received find_contact_by_id for id: ${data.id}`);
 
-        const contact = await this.contactsService.findById(data.id);
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:find_contact_by_id' });
 
-        if (!contact) {
-            return null;
+        try {
+            const result = await this.contactsService.findById(data.id);
+            stopTimer && stopTimer({ status: 'success' });
+            if (!result) {
+                return null;
+            }
+
+            const dto = new ContactDto();
+            dto.id = result.id;
+            dto.userAId = result.userAId;
+            dto.userBId = result.userBId;
+
+            return dto;
         }
-
-        const dto = new ContactDto();
-        dto.id = contact.id;
-        dto.userAId = contact.userAId;
-        dto.userBId = contact.userBId;
-
-        return dto;
+        catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
     }
 
     @MessagePattern({ cmd: 'contacts:resolve_user_ids' })

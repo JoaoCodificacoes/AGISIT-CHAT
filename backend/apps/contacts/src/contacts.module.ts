@@ -4,6 +4,7 @@ import { ContactsController } from './contacts.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {CONFIG} from "./config";
+import {ContactsMetricsService} from "./contacts.metrics.service";
 
 const clients = ClientsModule.register([
     {
@@ -21,6 +22,7 @@ const clients = ClientsModule.register([
 @Module({
     imports: [clients],
     controllers: [ContactsController],
-    providers: [ContactsService, PrismaService],
+    providers: [ContactsService, PrismaService, ContactsMetricsService],
+    exports: [ContactsMetricsService],
 })
 export class ContactsModule {}
