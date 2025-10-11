@@ -87,7 +87,7 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
                 const lastId = prev[prev.length - 1].id;
                 const lastTimestamp = new Date(prev[prev.length - 1].createdAt).getTime();
                 if (contact.id > lastId || (new Date(contact.createdAt).getTime() - lastTimestamp) > 5000) {
-                    return [contact, ...prev]; // Contact must be more recent than the last one (with a tolerance for close timestamps)
+                    return [contact, ...prev];
                 }
                 return prev;
             });

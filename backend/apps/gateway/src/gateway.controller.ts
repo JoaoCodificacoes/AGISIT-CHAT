@@ -13,11 +13,11 @@ import {
     HttpException,
     HttpStatus,
 } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
-import { AuthGuard } from '@nestjs/passport';
-import { firstValueFrom } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { CreateContactDto } from '@common/dtos/create-contact.dto';
+import {ClientProxy} from '@nestjs/microservices';
+import {AuthGuard} from '@nestjs/passport';
+import {firstValueFrom} from 'rxjs';
+import {catchError} from 'rxjs/operators';
+import {CreateContactDto} from '@common/dtos/create-contact.dto';
 import {CreateGroupDto} from "@common/dtos/create-group.dto";
 import {CreateGroupRequestDto} from "./dto/CreateGroupRequestDto";
 
@@ -32,7 +32,8 @@ export class GatewayController implements OnModuleInit {
 
     constructor(
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
-    ) {}
+    ) {
+    }
 
     async onModuleInit() {
         this.logger.log('Connecting to microservices...');
@@ -69,14 +70,14 @@ export class GatewayController implements OnModuleInit {
     @Get('auth/me')
     me(@Req() req: any) {
         this.logger.log(`GET /auth/me called for userId=${req.user.userId}`);
-        return { email: req.user.email, userId: req.user.sub || req.user.userId };
+        return {email: req.user.email, userId: req.user.sub || req.user.userId};
     }
 
     @Post('auth/login')
     async login(@Body() body: any) {
         this.logger.log(`POST /auth/login called with body=${JSON.stringify(body)}`);
 
-        const result$ = this.redisService.send({ cmd: 'auth:login' }, body)
+        const result$ = this.redisService.send({cmd: 'auth:login'}, body)
             .pipe(this.handleMicroserviceError());
         const result = await firstValueFrom(result$);
         this.logger.log(`Response: ${JSON.stringify(result)}`);
@@ -87,7 +88,7 @@ export class GatewayController implements OnModuleInit {
     async register(@Body() body: any) {
         this.logger.log(`POST /auth/register called with body=${JSON.stringify(body)}`);
 
-        const result$ = this.redisService.send({ cmd: 'auth:register' }, body)
+        const result$ = this.redisService.send({cmd: 'auth:register'}, body)
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -100,7 +101,7 @@ export class GatewayController implements OnModuleInit {
     logout(@Req() req: any) {
         this.logger.log(`POST /auth/logout called for userId=${req.user.userId}`);
 
-        return { loggedOut: true };
+        return {loggedOut: true};
     }
 
     // ----------------------------------------------------------------------
@@ -112,7 +113,7 @@ export class GatewayController implements OnModuleInit {
     async listContacts(@Req() req: any) {
         this.logger.log(`GET /contacts called for userId=${req.user.userId}`);
 
-        const result$ = this.redisService.send({ cmd: 'contacts:list_contacts' }, { userId: req.user.userId })
+        const result$ = this.redisService.send({cmd: 'contacts:list_contacts'}, {userId: req.user.userId})
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -125,7 +126,7 @@ export class GatewayController implements OnModuleInit {
     async addContact(@Req() req: any, @Body() body: CreateContactDto) {
         this.logger.log(`POST /contacts called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
 
-        const result$ = this.redisService.send({ cmd: 'contacts:add_contact' }, { userId: req.user.userId, ...body })
+        const result$ = this.redisService.send({cmd: 'contacts:add_contact'}, {userId: req.user.userId, ...body})
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -138,7 +139,10 @@ export class GatewayController implements OnModuleInit {
     async removeContact(@Req() req: any, @Param('id') id: string) {
         this.logger.log(`DELETE /contacts/${id} called for userId=${req.user.userId}`);
 
-        const result$ = this.redisService.send({ cmd: 'contacts:remove_contact' }, { userId: req.user.userId, id: Number(id) })
+        const result$ = this.redisService.send({cmd: 'contacts:remove_contact'}, {
+            userId: req.user.userId,
+            id: Number(id)
+        })
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -155,7 +159,10 @@ export class GatewayController implements OnModuleInit {
     async listMessages(@Req() req: any, @Param('contactId') contactId: string) {
         this.logger.log(`GET /messages/${contactId} called for userId=${req.user.userId}`);
 
-        const result$ = this.redisService.send({ cmd: 'messages:list_messages' }, { userId: req.user.userId, contactId: Number(contactId) })
+        const result$ = this.redisService.send({cmd: 'messages:list_messages'}, {
+            userId: req.user.userId,
+            contactId: Number(contactId)
+        })
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -168,7 +175,7 @@ export class GatewayController implements OnModuleInit {
     async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
         this.logger.log(`POST /messages called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
 
-        const result$ = this.redisService.send({ cmd: 'messages:send_message' }, { userId: req.user.userId, ...body })
+        const result$ = this.redisService.send({cmd: 'messages:send_message'}, {userId: req.user.userId, ...body})
             .pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -184,10 +191,10 @@ export class GatewayController implements OnModuleInit {
     @Get('users/me')
     async getMe(@Req() req: any) {
         this.logger.log(`GET /users/me called for userId=${req.user.userId}`);
-        const payload = { userId: req.user.userId, email: req.user.email };
+        const payload = {userId: req.user.userId, email: req.user.email};
         this.logger.log(`Sending payload to redisService: ${JSON.stringify(payload)}`);
 
-        const user$ = this.redisService.send({ cmd: 'auth:me' }, payload)
+        const user$ = this.redisService.send({cmd: 'auth:me'}, payload)
             .pipe(this.handleMicroserviceError());
 
         const user = await firstValueFrom(user$);
@@ -205,8 +212,8 @@ export class GatewayController implements OnModuleInit {
     async listGroups(@Req() req: any) {
         this.logger.log(`GET /groups called for userId=${req.user.userId}`);
         const result$ = this.redisService.send(
-            { cmd: 'groups:list_groups' },
-            { userId: req.user.userId }
+            {cmd: 'groups:list_groups'},
+            {userId: req.user.userId}
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -222,7 +229,7 @@ export class GatewayController implements OnModuleInit {
         // 1. ORCHESTRATION STEP: Resolve Contact IDs to User IDs
         this.logger.log('Resolving contact IDs with the Contacts service...');
         const resolveIds$ = this.redisService.send<number[]>(
-            { cmd: 'contacts:resolve_user_ids' },
+            {cmd: 'contacts:resolve_user_ids'},
             {
                 requestingUserId: req.user.userId,
                 contactIds: body.contactIds
@@ -241,6 +248,7 @@ export class GatewayController implements OnModuleInit {
 
         const allMemberIds = Array.from(new Set([req.user.userId, ...safeMemberUserIds]));
 
+
         const groupPayload: CreateGroupDto = {
             creatorId: req.user.userId,
             name: body.name,
@@ -249,11 +257,10 @@ export class GatewayController implements OnModuleInit {
 
         this.logger.log(`Calling 'groups:create_group' with payload: ${JSON.stringify(groupPayload)}`);
 
+
         const result$ = this.redisService.send(
-            { cmd: 'groups:create_group' },
-            {
-                group: groupPayload,
-            }
+            {cmd: 'groups:create_group'},
+            groupPayload
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
@@ -267,8 +274,8 @@ export class GatewayController implements OnModuleInit {
         this.logger.log(`POST /groups/${id}/leave called by userId=${req.user.userId}`);
 
         const result$ = this.redisService.send(
-            { cmd: 'groups:leave_group' },
-            { groupId: Number(id), userId: req.user.userId }
+            {cmd: 'groups:leave_group'},
+            {groupId: Number(id), userId: req.user.userId}
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);

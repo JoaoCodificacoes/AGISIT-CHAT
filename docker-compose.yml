@@ -206,6 +206,11 @@ services:
 
     ports:
       - "3000:3000"
+    volumes: #for now hot reload
+
+      - ./frontend:/app
+
+      - /app/node_modules
     depends_on:
       gateway:
         condition: service_started

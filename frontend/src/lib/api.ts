@@ -98,7 +98,7 @@ export const messagesApi = {
 
 export const groupsApi = {
     list: (token: string) => request('/groups', {headers: {Authorization: `Bearer ${token}`}}),
-    create: (token: string, data: { name: string; memberIds: number[] }) =>
+    create: (token: string, data: { name: string; contactIds: number[] }) =>
         request('/groups', {method: 'POST', headers: {Authorization: `Bearer ${token}`}, body: JSON.stringify(data)}),
     leave: (token: string, groupId: number) =>
         request(`/groups/${groupId}/leave`, {

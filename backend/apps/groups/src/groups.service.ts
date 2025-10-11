@@ -60,11 +60,20 @@ export class GroupsService implements OnModuleInit {
 
 
 
-    async createGroup(creatorId: number, data: CreateGroupDto) {
-        this.logger.log(`[createGroup] Attempting to create group "${data.name}". Creator ID: ${creatorId}, Member IDs: [${data.memberIds.join(', ')}]`);
+    async createGroup(data: CreateGroupDto) {
+        const { creatorId, name, memberIds } = data;
+        this.logger.log(`[createGroup] Attempting to create group "${name}". Creator ID: ${creatorId}, Member IDs: [${memberIds.join(', ')}]`);
 
-        const initialMembers = Array.from(new Set([creatorId, ...data.memberIds]));
-        await this.getUsersByIds(initialMembers);
+        const initialMembers = Array.from(new Set([creatorId, ...memberIds]));
+
+        const foundUsers = await this.getUsersByIds(initialMembers);
+        if (foundUsers.length !== initialMembers.length) {
+            this.logger.warn(`[createGroup] Group creation rejected: One or more member IDs are invalid.`);
+            throw new RpcException({
+                message: 'One or more members could not be found.',
+                statusCode: HttpStatus.BAD_REQUEST,
+            });
+        }
 
         if (initialMembers.length < 2) {
             this.logger.warn(`[createGroup] Group creation rejected: insufficient unique members (${initialMembers.length}).`);
@@ -77,7 +86,7 @@ export class GroupsService implements OnModuleInit {
         try {
             const group = await this.prisma.group.create({
                 data: {
-                    name: data.name,
+                    name: name,
                     creatorId: creatorId,
                     members: {
                         createMany: {
@@ -94,10 +103,14 @@ export class GroupsService implements OnModuleInit {
             this.logger.log(`[createGroup] Group created successfully. ID: ${group.id}, Name: "${group.name}".`);
 
             await this.publishToRedis('groups:new', {
-                groupId: group.id,
-                groupName: group.name,
-                memberIds: group.members.map(m => m.userId)
+                id: group.id,
+                name: group.name,
+                creatorId: group.creatorId,
+                members: group.members,
+                createdAt: group.createdAt,
+                updatedAt: group.updatedAt,
             });
+
 
             return group;
 

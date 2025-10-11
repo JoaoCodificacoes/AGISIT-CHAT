@@ -56,17 +56,15 @@ export class RedisBridge implements OnModuleInit {
             this.socketServer.emitNewContactToUser(data.targetUserId, data.newContactForTarget);
         });
 
-        await this.redisClient.subscribe("groups:new", (groupJson) => {
-            const data = JSON.parse(groupJson);
-            this.logger.log(`[REDIS] Subscriber received new group: ${JSON.stringify(data)}`);
 
-            const {groupId, groupName, memberIds} = data;
+        await this.redisClient.subscribe("groups:new", (groupJson) => {
+            const newGroup = JSON.parse(groupJson);
+            this.logger.log(`[REDIS] Subscriber received new group: ${JSON.stringify(newGroup)}`);
+
+            const memberIds = newGroup.members.map((member: { userId: number }) => member.userId);
 
             memberIds.forEach((userId: number) => {
-                this.socketServer.emitNewGroupToUser(userId, {
-                    groupId,
-                    groupName
-                });
+                this.socketServer.emitNewGroupToUser(userId, newGroup);
             });
         });
 

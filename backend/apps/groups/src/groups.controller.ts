@@ -11,11 +11,13 @@ export class GroupsController {
 
     @MessagePattern({ cmd: 'groups:create_group' })
     async createGroup(
-        @Payload() data: { group: CreateGroupDto }
+
+        @Payload() data: CreateGroupDto
     ) {
         this.logger.log(`groups:create_group payload: ${JSON.stringify(data)}`);
-        const {  group } = data;
-        const result = await this.groupsService.createGroup(group.creatorId, group);
+
+        const result = await this.groupsService.createGroup(data);
+
         this.logger.log(`groups:create_group result: ${JSON.stringify(result)}`);
         return result;
     }
