@@ -19,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { CreateContactDto } from '@common/dtos/create-contact.dto';
 import {CreateGroupDto} from "@common/dtos/create-group.dto";
+import {CreateGroupRequestDto} from "./dto/CreateGroupRequestDto";
 
 interface MicroserviceError {
     message: string;
@@ -202,6 +203,7 @@ export class GatewayController implements OnModuleInit {
     @UseGuards(AuthGuard('jwt'))
     @Get('groups')
     async listGroups(@Req() req: any) {
+        this.logger.log(`GET /groups called for userId=${req.user.userId}`);
         const result$ = this.redisService.send(
             { cmd: 'groups:list_groups' },
             { userId: req.user.userId }
@@ -214,19 +216,48 @@ export class GatewayController implements OnModuleInit {
 
     @UseGuards(AuthGuard('jwt'))
     @Post('groups')
-    async createGroup(@Req() req: any, @Body() body: CreateGroupDto) {
-        this.logger.log(`POST /groups called by userId=${req.user.userId} with body=${JSON.stringify(body)}`);
+    async createGroup(@Req() req: any, @Body() body: CreateGroupRequestDto) {
+        this.logger.log(`POST /groups called by userId=${req.user.userId} with contactIds: [${body.contactIds?.join(', ')}]`);
+
+        // 1. ORCHESTRATION STEP: Resolve Contact IDs to User IDs
+        this.logger.log('Resolving contact IDs with the Contacts service...');
+        const resolveIds$ = this.redisService.send<number[]>(
+            { cmd: 'contacts:resolve_user_ids' },
+            {
+                requestingUserId: req.user.userId,
+                contactIds: body.contactIds
+            }
+        ).pipe(this.handleMicroserviceError());
+
+        const memberUserIds = await firstValueFrom(resolveIds$);
+
+        const safeMemberUserIds = Array.isArray(memberUserIds) ? memberUserIds : [];
+
+        if (!Array.isArray(memberUserIds)) {
+            this.logger.warn(`Response from 'contacts:resolve_user_ids' was not an array. Proceeding with an empty list.`);
+        } else {
+            this.logger.log(`Resolved to user IDs: [${safeMemberUserIds.join(', ')}]`);
+        }
+
+        const allMemberIds = Array.from(new Set([req.user.userId, ...safeMemberUserIds]));
+
+        const groupPayload: CreateGroupDto = {
+            creatorId: req.user.userId,
+            name: body.name,
+            memberIds: allMemberIds,
+        };
+
+        this.logger.log(`Calling 'groups:create_group' with payload: ${JSON.stringify(groupPayload)}`);
 
         const result$ = this.redisService.send(
             { cmd: 'groups:create_group' },
             {
-                creatorId: req.user.userId,
-                group: body
+                group: groupPayload,
             }
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
-        this.logger.log(`Response from groups:create_group: ${JSON.stringify(result)}`);
+        this.logger.log(`Response from 'groups:create_group': ${JSON.stringify(result)}`);
         return result;
     }
 
@@ -241,7 +272,7 @@ export class GatewayController implements OnModuleInit {
         ).pipe(this.handleMicroserviceError());
 
         const result = await firstValueFrom(result$);
-        this.logger.log(`Response from groups:leave_group: ${JSON.stringify(result)}`);
+        this.logger.log(`Response from 'groups:leave_group': ${JSON.stringify(result)}`);
         return result;
     }
 

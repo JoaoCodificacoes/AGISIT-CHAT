@@ -46,4 +46,18 @@ export class ContactsController {
 
         return dto;
     }
+
+    @MessagePattern({ cmd: 'contacts:resolve_user_ids' })
+    async resolveContactIds(
+        @Payload() data: { requestingUserId: number; contactIds: number[] },
+    ) {
+        this.logger.log(
+            `[ContactsController] Resolving contact IDs for user ${data.requestingUserId}: ${JSON.stringify(data.contactIds)}`,
+        );
+
+        return await this.contactsService.resolveContactIdsToUserIds(
+            data.requestingUserId,
+            data.contactIds,
+        );
+    }
 }

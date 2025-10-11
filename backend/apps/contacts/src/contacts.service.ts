@@ -204,6 +204,48 @@ export class ContactsService implements OnModuleInit {
         });
     }
 
+    async resolveContactIdsToUserIds(
+        requestingUserId: number,
+        contactIds: number[],
+    ): Promise<number[]> {
+        if (!contactIds || contactIds.length === 0) {
+            return [];
+        }
+
+        this.logger.log(`Resolving contact IDs: [${contactIds.join(', ')}] for user ${requestingUserId}`);
+
+        const contacts = await this.prisma.contact.findMany({
+            where: {
+
+                id: { in: contactIds },
+                OR: [
+                    { userAId: requestingUserId },
+                    { userBId: requestingUserId },
+                ],
+            },
+            select: {
+                userAId: true,
+                userBId: true,
+            },
+        });
+
+
+        const userIds = new Set<number>();
+        contacts.forEach(contact => {
+            const otherUserId = contact.userAId === requestingUserId
+                ? contact.userBId
+                : contact.userAId;
+            userIds.add(otherUserId);
+        });
+
+        const resolvedIds = Array.from(userIds);
+        this.logger.log(`Resolved to user IDs: [${resolvedIds.join(', ')}]`);
+
+
+        return resolvedIds;
+    }
+
+
     private async publishToRedis<T>(
         channel: string,
         content: T
