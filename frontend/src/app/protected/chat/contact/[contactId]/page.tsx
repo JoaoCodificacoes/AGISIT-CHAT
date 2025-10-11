@@ -1,14 +1,14 @@
 'use client';
 
 import {useParams, useRouter} from 'next/navigation';
-import {MessageWindow} from '../../../components/MessageWindow';
-import {SendMessageForm} from '../../../components/SendMessageForm';
-import {useChat} from "../../../hooks/useChat";
-import {useAuthStatus} from "../../../hooks/useAuthStatus";
-import {useToast} from "../../../hooks/useToast";
-import React, {useEffect} from "react";
-import {LoadingComponent} from "../../../components/LoadingComponent";
-import ToastNotification from "../../../components/ToastNotification";
+import {useChat} from "../../../../hooks/useChat";
+import {useToast} from "../../../../hooks/useToast";
+import {useAuthStatus} from "../../../../hooks/useAuthStatus";
+import {useEffect} from "react";
+import {LoadingComponent} from "../../../../components/LoadingComponent";
+import {MessageWindow} from "../../../../components/MessageWindow";
+import {SendMessageForm} from "../../../../components/SendMessageForm";
+import ToastNotification from "../../../../components/ToastNotification";
 
 export default function ChatPage() {
     const router = useRouter();
