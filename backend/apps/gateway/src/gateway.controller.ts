@@ -153,34 +153,76 @@ export class GatewayController implements OnModuleInit {
     // ----------------------------------------------------------------------
     // MESSAGES ROUTES
     // ----------------------------------------------------------------------
-
     @UseGuards(AuthGuard('jwt'))
-    @Get('messages/:contactId')
-    async listMessages(@Req() req: any, @Param('contactId') contactId: string) {
-        this.logger.log(`GET /messages/${contactId} called for userId=${req.user.userId}`);
+    @Get('messages/:chatType/:chatId')
+    async listMessages(
+        @Req() req: any,
+        @Param('chatType') chatType: string,
+        @Param('chatId') chatId: string,
+    ) {
+        this.logger.log(`GET /messages/${chatType}/${chatId} for userId=${req.user.userId}`);
 
-        const result$ = this.redisService.send({cmd: 'messages:list_messages'}, {
+
+        const isGroup = chatType.toLowerCase() === 'group';
+
+
+        const payload = {
             userId: req.user.userId,
-            contactId: Number(contactId)
-        })
-            .pipe(this.handleMicroserviceError());
+            contactId: !isGroup ? Number(chatId) : undefined,
+            groupId: isGroup ? Number(chatId) : undefined,
+        };
 
-        const result = await firstValueFrom(result$);
-        this.logger.log(`Response: ${JSON.stringify(result)}`);
-        return result;
+
+        const messages$ = this.redisService.send<{ senderId: number }[]>(
+            { cmd: 'messages:list_messages' },
+            payload
+        ).pipe(this.handleMicroserviceError());
+
+        const messages = await firstValueFrom(messages$);
+
+        if (!Array.isArray(messages) || messages.length === 0) {
+            return [];
+        }
+
+
+        const senderIds = [...new Set(messages.map(msg => msg.senderId))];
+
+
+        const users$ = this.redisService.send<{ id: number; email: string }[]>(
+            { cmd: 'users:find_many_by_ids' },
+            { ids: senderIds }
+        );
+        const users = await firstValueFrom(users$);
+
+
+        const userMap = new Map(users.map(user => [user.id, user]));
+        const enrichedMessages = messages.map(message => ({
+            ...message,
+            sender: userMap.get(message.senderId) || null
+        }));
+
+        return enrichedMessages;
     }
 
     @UseGuards(AuthGuard('jwt'))
     @Post('messages')
-    async sendMessage(@Req() req: any, @Body() body: { contactId: number; content: string }) {
-        this.logger.log(`POST /messages called for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
+    async sendMessage(@Req() req: any, @Body() body: { content: string; contactId?: number; groupId?: number }) {
+        this.logger.log(`POST /messages for userId=${req.user.userId} with body=${JSON.stringify(body)}`);
 
-        const result$ = this.redisService.send({cmd: 'messages:send_message'}, {userId: req.user.userId, ...body})
-            .pipe(this.handleMicroserviceError());
 
-        const result = await firstValueFrom(result$);
-        this.logger.log(`Response: ${JSON.stringify(result)}`);
-        return result;
+        const payload = {
+            userId: req.user.userId,
+            content: body.content,
+            contactId: body.contactId,
+            groupId: body.groupId,
+        };
+
+        const result$ = this.redisService.send(
+            { cmd: 'messages:send_message' },
+            payload
+        ).pipe(this.handleMicroserviceError());
+
+        return await firstValueFrom(result$);
     }
 
     // ----------------------------------------------------------------------
@@ -226,7 +268,6 @@ export class GatewayController implements OnModuleInit {
     async createGroup(@Req() req: any, @Body() body: CreateGroupRequestDto) {
         this.logger.log(`POST /groups called by userId=${req.user.userId} with contactIds: [${body.contactIds?.join(', ')}]`);
 
-        // 1. ORCHESTRATION STEP: Resolve Contact IDs to User IDs
         this.logger.log('Resolving contact IDs with the Contacts service...');
         const resolveIds$ = this.redisService.send<number[]>(
             {cmd: 'contacts:resolve_user_ids'},

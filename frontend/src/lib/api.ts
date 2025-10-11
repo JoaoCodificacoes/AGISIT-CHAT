@@ -86,13 +86,21 @@ export const usersApi = {
 
 // Messages endpoints
 export const messagesApi = {
-    list: (token: string, contactId: number) => request(`/messages/${contactId}`, {headers: {Authorization: `Bearer ${token}`}}),
-    send: (token: string, contactId: number, content: string) =>
-        request('/messages', {
+
+    list: (token: string, chatType: 'contact' | 'group', chatId: number) => {
+        const url = `/messages/${chatType}/${chatId}`;
+        return request(url, { headers: { Authorization: `Bearer ${token}` } });
+    },
+
+
+    send: (token: string, content: string, contactId?: number, groupId?: number) => {
+        const payload = { content, contactId, groupId };
+        return request('/messages', {
             method: 'POST',
-            headers: {Authorization: `Bearer ${token}`},
-            body: JSON.stringify({contactId, content})
-        }),
+            headers: { Authorization: `Bearer ${token}` },
+            body: JSON.stringify(payload),
+        });
+    },
 };
 
 

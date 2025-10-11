@@ -5,11 +5,11 @@ import {
     Logger,
     HttpStatus
 } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
-import { PrismaService } from './prisma/prisma.service';
-import { createClient, RedisClientType } from "redis";
-import { CONFIG } from "./config";
+import {ClientProxy, RpcException} from '@nestjs/microservices';
+import {firstValueFrom} from 'rxjs';
+import {PrismaService} from './prisma/prisma.service';
+import {createClient, RedisClientType} from "redis";
+import {CONFIG} from "./config";
 import {CreateMessageDto} from "./dto/create-message.dto";
 import {ListMessagesDto} from "./dto/list-messages.dto";
 
@@ -21,17 +21,18 @@ export class MessagesService implements OnModuleInit {
     constructor(
         private prisma: PrismaService,
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy, // microservice calls
-    ) {}
+    ) {
+    }
 
     async onModuleInit() {
-        this.redisClient = createClient({ url: CONFIG.REDIS_URL });
+        this.redisClient = createClient({url: CONFIG.REDIS_URL});
         await this.redisClient.connect();
         this.logger.log('[MESSAGES_SERVICE] Connected to Redis');
     }
 
     private async validateContact(userId: number, contactId: number) {
         const contact = await firstValueFrom(
-            this.redisService.send({ cmd: 'contacts:find_contact_by_id' }, { id: contactId })
+            this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId})
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
@@ -46,7 +47,7 @@ export class MessagesService implements OnModuleInit {
 
     private async validateGroupMembership(userId: number, groupId: number) {
         const membership = await firstValueFrom(
-            this.redisService.send({ cmd: 'groups:get_membership' }, { groupId, userId })
+            this.redisService.send({cmd: 'groups:get_membership'}, {groupId, userId})
         ).catch(() => null);
 
         if (!membership) {
@@ -61,14 +62,14 @@ export class MessagesService implements OnModuleInit {
 
 
     async create(data: CreateMessageDto) {
-        const { userId, contactId, groupId, content } = data;
+        const {userId, contactId, groupId, content} = data;
 
         if (contactId) await this.validateContact(userId, contactId);
         if (groupId) await this.validateGroupMembership(userId, groupId);
 
         const msg = await this.prisma.message.create({
-            data: { senderId: userId, contactId, groupId, content },
-            select: { id: true, senderId: true, contactId: true, groupId: true, content: true, createdAt: true },
+            data: {senderId: userId, contactId, groupId, content},
+            select: {id: true, senderId: true, contactId: true, groupId: true, content: true, createdAt: true},
         });
 
         await this.publishToRedis('messages:new', msg);
@@ -78,25 +79,18 @@ export class MessagesService implements OnModuleInit {
 
 
     async list(data: ListMessagesDto) {
-        const { userId, contactId, groupId } = data;
+        const {userId, contactId, groupId} = data;
 
         if (contactId) await this.validateContact(userId, contactId);
         if (groupId) await this.validateGroupMembership(userId, groupId);
 
-        const select: Record<string, boolean> = {
-            id: true,
-            senderId: true,
-            content: true,
-            createdAt: true,
-        };
-
-        if (contactId !== undefined) select.contactId = true;
-        if (groupId !== undefined) select.groupId = true;
 
         return this.prisma.message.findMany({
-            where: { contactId, groupId },
-            orderBy: { createdAt: 'asc' },
-            select,
+            where: {
+                contactId,
+                groupId,
+            },
+            orderBy: {createdAt: 'asc'},
         });
     }
 

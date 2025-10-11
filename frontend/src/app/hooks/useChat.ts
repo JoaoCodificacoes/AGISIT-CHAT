@@ -49,7 +49,7 @@ export function useChat(
         if (!token) return;
 
         try {
-            const data = await messagesApi.list(token, contactId);
+            const data = await messagesApi.list(token, "contact", contactId,);
             setMessages(data);
         } catch (err: any) {
             console.error('[useChat] Error loading messages:', err);
@@ -62,7 +62,7 @@ export function useChat(
         const token = getToken();
         if (!token || !input.trim()) return;
         try {
-            await messagesApi.send(token, contactId, input.trim());
+            await messagesApi.send(token, input.trim(), contactId,);
         } catch (err: any) {
             showToast(err.message || 'Error sending message');
             throw err; // Re-throw to allow form component to handle input reset if needed

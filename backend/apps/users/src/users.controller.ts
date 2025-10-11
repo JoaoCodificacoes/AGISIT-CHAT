@@ -65,6 +65,18 @@ export class UsersController {
         };
     }
 
+    @MessagePattern({ cmd: 'users:find_many_by_ids' })
+    async findManyByIds(@Payload() data: { ids: number[] }) {
+        this.logger.log(`Received find_many_by_ids for IDs: ${data.ids.join(', ')}`);
+        const users = await this.usersService.findManyByIds(data.ids);
+
+
+        return users.map(user => ({
+            id: user.id,
+            email: user.email,
+            // Never return the password hash
+        }));
+    }
 
     @Get('user_health')
     health() {
