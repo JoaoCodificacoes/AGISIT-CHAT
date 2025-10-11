@@ -1,54 +1,51 @@
-"use client";
-
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
+import { LoadingComponent } from "./LoadingComponent";
 
 const SocketContext = createContext<Socket | null>(null);
 
 export const SocketProvider = ({ token, children }: { token: string; children: React.ReactNode }) => {
-    const [socket, setSocket] = useState<Socket | null>(null);
+    const socketRef = useRef<Socket | null>(null);
+    const [connected, setConnected] = useState(false);
 
     useEffect(() => {
-        if (!token) return;
+        if (!token || socketRef.current) return;
 
-        if (socket) {
-            socket.disconnect();
-            setSocket(null);
-        }
-
-        const socketInstance = io(process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001/api", { // TODO change this URL to the specific gateway one
+        const socketInstance = io(process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001/api", {
             auth: { token },
             transports: ["websocket"],
             retries: 3,
             ackTimeout: 1000,
         });
 
-        setSocket(socketInstance);
+        socketRef.current = socketInstance;
 
-        socketInstance.on("connect", () =>
-            console.log("Socket connected"));
+        socketInstance.on("connect", () => {
+            console.log("Socket connected");
+            setConnected(true);
+        });
 
         socketInstance.on("disconnect", () => {
             console.log("Socket disconnected");
+            setConnected(false);
         });
 
         socketInstance.on("connect_error", (err) => {
-            console.error("Connection failed:", err.message);
-            return;
+            console.error(`Connection failed: ${err.message}`);
+            setConnected(false);
         });
 
         return () => {
             socketInstance.disconnect();
-            setSocket(null);
+            socketRef.current = null;
         };
     }, [token]);
 
     return (
-        <SocketContext.Provider value={socket}>
-            {socket ? children : <div>Loading...</div>}
+        <SocketContext.Provider value={socketRef.current}>
+            {connected ? children : <LoadingComponent />}
         </SocketContext.Provider>
     );
 };
 
-export const useSocket = () =>
-    useContext(SocketContext);
+export const useSocket = () => useContext(SocketContext);
