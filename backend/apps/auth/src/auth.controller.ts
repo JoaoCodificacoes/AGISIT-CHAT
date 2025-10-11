@@ -9,9 +9,9 @@ export class AuthController {
     constructor(private readonly authService: AuthService) {}
 
     @MessagePattern({ cmd: 'auth:register' })
-    register(@Payload() data: any) {
+    async register(@Payload() data: any) {
         this.logger.log(`Received register: ${JSON.stringify(data)}`);
-        return this.authService.register(data.email, data.password);
+        return await this.authService.register(data.email, data.password);
     }
 
 

@@ -1,13 +1,14 @@
 import {
     Injectable,
     Inject,
-    Logger
+    Logger, HttpStatus, HttpException, ConflictException
 } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices'; // 🎯 Import RpcException
+import { ClientProxy, RpcException } from '@nestjs/microservices';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { CONFIG } from './config';
+import {RpcError} from "@common/interface/rpc-error.interface";
 
 @Injectable()
 export class AuthService {
@@ -20,10 +21,25 @@ export class AuthService {
     }
 
     async register(email: string, password: string) {
+        try {
+            const newUser = await firstValueFrom(
+                this.redisService.send({ cmd: 'users:create_user' }, { email, password })
+            );
+            return newUser;
+        } catch (error) {
+            const rpcError = error as RpcError;
 
-        return firstValueFrom(
-            this.redisService.send({ cmd: 'users:create_user' }, { email, password })
-        );
+            if (rpcError?.statusCode === HttpStatus.CONFLICT) {
+                this.logger.debug(`rpc error: ${email}`);
+
+                throw new RpcException({message: rpcError.message, statusCode: rpcError.statusCode});
+            }
+
+            throw new HttpException(
+                rpcError?.message || 'An internal server error occurred.',
+                rpcError?.statusCode || HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
     }
 
     async login(email: string, password: string) {
