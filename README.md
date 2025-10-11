@@ -33,19 +33,19 @@ Inside MGMT:
 
 - Terraform:
 ```bash
-Terraform init
-Terraform plan
-Terraform apply
+terraform init
+terraform plan
+terraform apply
 ```
 DONT FORGET TO TERRAFORM DESTROY AFTER!!!!!!!!!!
 
 - From terraform output do:
 ```bash
 cat >> /etc/hosts << EOF
-34.13.188.242 master
-35.204.164.201 worker1
-34.6.123.2 worker2
-34.13.137.134 worker3
+34.12.28.247 master
+34.147.6.101 worker1
+34.90.31.114 worker2
+34.147.76.104 worker3
 EOF
 ```
 - You may need this (not sure if it correct to do):
@@ -59,28 +59,36 @@ export ANSIBLE_CONFIG=ansible.cfg
 ```
 
 ```bash
- ansible-playbook ansible-gcp-configure-nodes.yml 
- ansible-playbook ansible-k8s-install.yml
- ansible-playbook ansible-create-cluster.yml
- ansible-playbook ansible-workers-join.yml
- ansible-playbook ansible-start-deployment.yml
- 
+ansible-playbook ansible-gcp-configure-nodes.yml 
+ansible-playbook ansible-k8s-install.yml
+ansible-playbook ansible-create-cluster.yml
+ansible-playbook ansible-workers-join.yml
+ansible-playbook ansible-start-deployment.yml
 ```
 
 GET SV port
 ```bash
- kubectl get services -n ingress-nginx
+sudo kubectl get services -n ingress-nginx
  ```
 
- after deployment check one of vm's ip address and change ip in https://www.duckdns.org/domains to that ip address
-then connect using ip + port that u got with nginx , connect http btw with dont have https //TODO
+ After login in https://www.duckdns.org/domains create a domain called  agisit-g28 annd change current_ip to onne of the nodes ips. 
+Then you can accees the app on http://agisit-g28.duckdns.org.duckdns.org:SVPORT
+
+- If agisit-g28 domain is occupied you need to change it in deployment.yaml.
+
+- Dont forget to delete the domain after so other people in the group can use it without changing the deployment.yaml
+
+To see prometheus dashboard first do on master
 
 
+```bash
+sudo kubectl get services
+ ```
+Then check the port of prometheus and acess
+http://agisit-g28.duckdns.org.duckdns.org:PROMETHEUS_PORT
 
-Then do:
+
 ## HOW TO RUN ONLY LOCALLY FOR NOW  // PROBABLY WRONG SETUP
-
-
 
 **DB:**
 docker still works

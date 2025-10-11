@@ -16,7 +16,7 @@ export async function bootstrapMetrics(
         res.send(await metricsService.getMetrics());
     });
 
-    metricsApp.listen(DEFAULTS.METRICS_PORT, () => {
+    metricsApp.listen(DEFAULTS.METRICS_PORT, '0.0.0.0',  () => {
         console.log(`[Metrics] ${appName} metrics endpoint available at http://localhost:${DEFAULTS.METRICS_PORT}/metrics`);
     });
 

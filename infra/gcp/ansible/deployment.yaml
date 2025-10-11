@@ -338,6 +338,8 @@ data:
   DATABASE_URL_USERS: "postgresql://users:users@db-users-service:5432/users?schema=public"
   DATABASE_URL_CONTACTS: "postgresql://contacts:contacts@db-contacts-service:5432/contacts?schema=public"
   DATABASE_URL_MESSAGES: "postgresql://messages:messages@db-messages-service:5432/messages?schema=public"
+  METRICS_PORT: "4000" # 3 horas perdidas por nao ter metido isto
+
   DATABASE_URL_GROUPS: "postgresql://groups:groups@db-groups:5432/groups?schema=public"
 
 
@@ -461,6 +463,22 @@ spec:
             - configMapRef:
                 name: app-config
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: users-service
+  labels:
+    app: users
+spec:
+  selector:
+    app: users
+  ports:
+    - name: metrics
+      port: 4000
+      targetPort: 4000
+  type: ClusterIP
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -495,6 +513,22 @@ spec:
           envFrom:
             - configMapRef:
                 name: app-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  labels:
+    app: auth
+spec:
+  selector:
+    app: auth
+  ports:
+    - name: metrics
+      port: 4000
+      targetPort: 4000
+  type: ClusterIP
+
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -532,6 +566,22 @@ spec:
             - configMapRef:
                 name: app-config
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contacts-service
+  labels:
+    app: contacts
+spec:
+  selector:
+    app: contacts
+  ports:
+    - name: metrics
+      port: 4000
+      targetPort: 4000
+  type: ClusterIP
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -566,6 +616,22 @@ spec:
           envFrom:
             - configMapRef:
                 name: app-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messages-service
+  labels:
+    app: messages
+spec:
+  selector:
+    app: messages
+  ports:
+    - name: metrics
+      port: 4000
+      targetPort: 4000
+  type: ClusterIP
+
 ---
 # === GATEWAY (Exposed via Ingress) ===
 apiVersion: apps/v1
@@ -681,7 +747,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: agisit-28.duckdns.org
+    - host: agisit-g28.duckdns.org
       http:
         paths:
           - path: /
@@ -698,3 +764,80 @@ spec:
                 name: gateway-service
                 port:
                   number: 3001
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+
+    scrape_configs:
+      - job_name: 'users'
+        static_configs:
+          - targets: ['users-service:4000']
+
+      - job_name: 'contacts'
+        static_configs:
+          - targets: ['contacts-service:4000']
+
+      - job_name: 'messages'
+        static_configs:
+          - targets: ['messages-service:4000']
+
+      - job_name: 'auth'
+        static_configs:
+          - targets: ['auth-service:4000']
+
+
+---
+
+# === DEPLOYMENT: Prometheus ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: prometheus
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:latest
+          args:
+            - '--config.file=/etc/prometheus/prometheus.yml'
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: prometheus-config-volume
+              mountPath: /etc/prometheus
+      volumes:
+        - name: prometheus-config-volume
+          configMap:
+            name: prometheus-config
+
+---
+
+# === SERVICE: Prometheus ===
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-service
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - name: web
+      port: 9090
+      targetPort: 9090
+  type: NodePort
