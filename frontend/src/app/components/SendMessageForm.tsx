@@ -16,8 +16,7 @@ export function SendMessageForm({ isAuthenticated, onSendMessage}: SendMessageFo
             await onSendMessage(input);
             setInput('');
         } catch (error) {
-            // Error handling (showToast) is done by the parent's addContact function,
-            // but we ensure the input is cleared only on successful API call.
+
         }
     };
 
