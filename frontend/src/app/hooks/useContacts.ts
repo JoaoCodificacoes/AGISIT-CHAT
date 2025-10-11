@@ -74,7 +74,7 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
         }
     }, [isAuthenticated, fetchContacts]); // IMPORTANT: Depend on fetchContacts to run when needed
 
-    // Real-time updates via WebSocket
+
     useEffect(() => { // TODO add toast
         if (!socket) return;
 

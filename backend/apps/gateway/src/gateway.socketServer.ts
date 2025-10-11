@@ -40,7 +40,8 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
         const token = client.handshake.auth?.token;
         if (!token) {
             client.disconnect();
-            throw new UnauthorizedException('[WebSocket] No token provided');
+            //TODO this would crash sv kinda crazy , maybe use emit if u wanna notify user
+            //throw new UnauthorizedException('[WebSocket] No token provided');
         }
         try {
             const payload = this.jwtService.verify(token, { secret: CONFIG.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
@@ -52,7 +53,8 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
 
         } catch (err) {
             client.disconnect();
-            throw new UnauthorizedException('[WebSocket] Invalid token');
+            //TODO this would crash sv kinda crazy , maybe use emit if u wanna notify user
+            //throw new UnauthorizedException('[WebSocket] Invalid token');
         }
     }
 
