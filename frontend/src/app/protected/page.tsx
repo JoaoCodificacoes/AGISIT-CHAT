@@ -9,6 +9,7 @@ import { useGroups } from "../hooks/useGroups";
 
 import AddContactForm from './../components/AddContactForm';
 import ContactList from './../components/ContactList';
+import {LoadingComponent} from "../components/LoadingComponent";
 import AddGroupForm from './../components/AddGroupForm';
 import GroupList from './../components/GroupList';
 
@@ -28,7 +29,7 @@ export default function ProtectedPage() {
         }
     }, [loading, isAuthenticated, router]);
 
-    if (loading) return <section className="card account-page-section">Loading...</section>;
+    if (loading) return <LoadingComponent />;
     if (!isAuthenticated) return null;
 
     return (

@@ -22,7 +22,7 @@ import {RedisUsersOnlineRepository} from "./gateway.redisUsersOnlineRepository";
         credentials: true,
     },
 })
-export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { // TODO maybe get better name for this class and file
+export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
     @WebSocketServer()
     server!: Server; // This will be initialized by the framework
 
@@ -45,10 +45,10 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
         try {
             const payload = this.jwtService.verify(token, { secret: CONFIG.JWT_SECRET }); // TODO someone verify this, jwt doesn't have associated secrte with module, idk why pls HELP AAAAAAA
             const userId = payload.sub;
-            await this.usersOnlineRepository.setUserOnline(userId, client.id);
-            console.log(`[WebSocket] Connected User ID: ${userId}; Socket ID: ${client.id}`);
+            await this.usersOnlineRepository.addUserSocket(userId, client.id);
+            this.logger.log(`[CONNECTION] User ID: ${userId}; Socket ID: ${client.id}; Total Sockets: ${await this.usersOnlineRepository.getUserSocketCount(userId)}`);
 
-            // TODO needs to update users list in contacts
+            // TODO needs to update users list in contacts, careful with amount of sockets
 
         } catch (err) {
             client.disconnect();
@@ -57,15 +57,15 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
     }
 
     async handleDisconnect(client: Socket) {
-        const userId = await this.usersOnlineRepository.getUserIdFromSocket(client);
+        const userId = await this.usersOnlineRepository.getUserIdFromSocket(client.id);
         if (userId) {
-            console.log(`[WebSocket] Disconnect User ID: ${userId}`);
-            await this.usersOnlineRepository.deleteUserOnline(userId);
+            await this.usersOnlineRepository.removeUserSocket(userId, client.id);
+            this.logger.log(`[DISCONNECTION] User ID: ${userId}, Socket ID: ${client.id}; Remaining Sockets: ${await this.usersOnlineRepository.getUserSocketCount(userId)}`);
 
-            // TODO needs to update users list in contacts
+            // TODO needs to update users list in contacts, careful with amount of sockets
         }
         else {
-            console.log(`[WARNING]: Socket ${client.id} disconnected, but user not found`);
+            this.logger.log(`[DISCONNECTION]: User ID: ?????, Socket ID: ${client.id}`);
         }
     }
 
@@ -107,16 +107,19 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect { 
 
 
     private async emitToUser(toUserId: number, tag: string, data: any) {
-        if (await this.usersOnlineRepository.hasUserOnline(toUserId)) {
-            this.logger.log(`Emitting to user ${toUserId} with tag ${tag} and data ${JSON.stringify(data)}`);
-            const clientId = await this.usersOnlineRepository.getUserOnlineSocketId(toUserId)
-            if (clientId) {
-                this.server.to(clientId).emit(tag, data);
-            }
+        const sockets = await this.usersOnlineRepository.getAllUserSockets(toUserId);
+
+        if (sockets.length !== 0) {
+            this.logger.log(`[EMITTING_TO] UserID: ${toUserId}, Tag ${tag}, Data ${JSON.stringify(data)}`);
+
+            sockets.forEach((socketId) => {
+                this.server.to(socketId).emit(tag, data);
+            });
         }
     }
 
     private emitToAll(tag: string, data: any) {
+        this.logger.log(`[EMITTING_TO_ALL] Tag ${tag}, Data ${JSON.stringify(data)}`);
         this.server.emit(tag, data);
     }
 
