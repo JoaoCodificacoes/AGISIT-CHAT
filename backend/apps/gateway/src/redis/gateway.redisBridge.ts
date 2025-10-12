@@ -22,30 +22,43 @@ export class RedisBridge implements OnModuleInit {
             this.logger.error("[REDIS] Error: ", err));
         await this.redisClient.connect();
 
-        // This channel is used to notify the frontend users about new messages
         await this.redisClient.subscribe("messages:new", async (messageJson) => {
-            const data = JSON.parse(messageJson);
-            this.logger.log(`[REDIS] Subscriber received new message: ${JSON.stringify(data)}`);
+            try {
 
-            if (data.contactId) {
-                const contact = await this.getContactFromId(data.contactId);
-                this.logger.debug(`[REDIS] Subscriber associated contact to message ${data.id} : ${JSON.stringify(contact)}`)
-                const receiverUserId = contact.userAId === data.senderId ? contact.userBId : contact.userAId;
+                const rawMessage = JSON.parse(messageJson);
+                this.logger.log(`[REDIS] Received new message: ${JSON.stringify(rawMessage)}`);
 
-                await this.socketServer.emitNewMessageToUser(data.senderId, data);
-                await this.socketServer.emitNewMessageToUser(receiverUserId, data);
+                const enrichedMessage = await this.enrichMessage(rawMessage);
+                if (!enrichedMessage) {
+                    this.logger.warn(`Failed to enrich message ${rawMessage.id}, sender not found.`);
+                    return;
+                }
+
+                if (enrichedMessage.contactId) {
+                    await this.handleDirectMessage(enrichedMessage);
+                }
+
+                if (enrichedMessage.groupId) {
+                    await this.handleGroupMessage(enrichedMessage);
+                }
             }
-
-            if (data.groupId) {
-                const members = await firstValueFrom(
-                    this.redisService.send({cmd: 'groups:get_membership_list'}, {groupId: data.groupId})
-                );
-
-                members.forEach((member: { userId: number }) => {
-                    this.socketServer.emitNewMessageToUser(member.userId, data);
-                });
-            }
+            catch (error) {
+                    if (error instanceof Error) {
+                        this.logger.error(
+                            `[REDIS] Failed to process message: ${error.message}`,
+                            error.stack
+                        );
+                    } else {
+                        this.logger.error(
+                            `[REDIS] An unknown error occurred while processing message: ${JSON.stringify(error)}`
+                        );
+                    }
+                }
         });
+
+        this.logger.log("[REDIS] Subscribed to 'messages:new' channel.");
+
+
 
 
         // This channel is used to notify the frontend users about new contacts
@@ -74,6 +87,52 @@ export class RedisBridge implements OnModuleInit {
         return firstValueFrom(
             this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId}),
         );
+    }
+
+    private async enrichMessage(rawMessage: any) {
+        const user$ = this.redisService.send(
+            { cmd: 'users:find_user_by_id' },
+            { id: rawMessage.senderId }
+        );
+        const sender = await firstValueFrom(user$);
+
+        if (!sender) return null;
+
+        return {
+            ...rawMessage,
+            sender: {email: sender.email },
+        };
+    }
+
+    private async handleDirectMessage(enrichedMessage: any) {
+        const contact = await this.getContactFromId(enrichedMessage.contactId);
+
+        if (!contact) {
+            this.logger.warn(`Contact ID ${enrichedMessage.contactId} not found for message delivery.`);
+            return;
+        }
+
+        const receiverUserId = contact.userAId === enrichedMessage.senderId ? contact.userBId : contact.userAId;
+
+        await this.socketServer.emitNewMessageToUser(enrichedMessage.senderId, enrichedMessage);
+        await this.socketServer.emitNewMessageToUser(receiverUserId, enrichedMessage);
+    }
+
+    private async handleGroupMessage(enrichedMessage: any) {
+        const members = await firstValueFrom(
+            this.redisService.send<{ userId: number }[]>(
+                { cmd: 'groups:get_membership_list' },
+                { groupId: enrichedMessage.groupId }
+            )
+        );
+
+        if (!members || members.length === 0) return;
+
+        const emitPromises = members.map(member =>
+            this.socketServer.emitNewMessageToUser(member.userId, enrichedMessage)
+        );
+
+        await Promise.all(emitPromises);
     }
 
 }

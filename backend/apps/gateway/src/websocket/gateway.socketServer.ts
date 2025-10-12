@@ -12,7 +12,6 @@ import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "../config";
-import {createClient, RedisClientType} from "redis";
 import {RedisUsersOnlineRepository} from "../redis/gateway.redisUsersOnlineRepository";
 
 @WebSocketGateway({
