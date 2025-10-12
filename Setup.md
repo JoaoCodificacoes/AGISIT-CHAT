@@ -1,6 +1,6 @@
 # Deployment of AGISIT CHAT in a Self Hosted Kubernetes cluster
 
-
+//TODO forgot build an push to dockerhub
 Firstly, we have to create a new container with the `mgmt` image. This container will be used to run the Terraform commands.
 ```bash
 docker build -t mgmt .
