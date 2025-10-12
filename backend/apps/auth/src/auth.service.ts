@@ -4,13 +4,12 @@ import {
     Logger, HttpStatus, HttpException, ConflictException
 } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
-import {ClientProxy, RpcException} from '@nestjs/microservices';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
-import {JwtService} from '@nestjs/jwt';
 import {firstValueFrom} from 'rxjs';
 import {CONFIG} from './config';
-import {AuthMetricsService} from "./auth.metrics.service"; // ⬅️ Already correctly injected
+import {AuthMetricsService} from "./auth.metrics.service";
+import {RpcError} from "@common/interface/rpc-error.interface";
 
 @Injectable()
 export class AuthService {
