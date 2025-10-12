@@ -108,6 +108,8 @@ export class UsersController {
         }));
     }
 
+
+
     @Get('user_health')
     health() {
         this.logger.log('Health check called.');
