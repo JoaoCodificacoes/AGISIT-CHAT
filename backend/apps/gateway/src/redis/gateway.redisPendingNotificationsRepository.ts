@@ -26,7 +26,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         this.redis.quit();
     }
 
-    async scanKeys(pattern: string): Promise<string[]> {
+    private async scanKeys(pattern: string): Promise<string[]> {
         const keys: string[] = [];
         let cursor = '0';
         do {
@@ -38,7 +38,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     /**
-     * Key Structure:
+     * Key and Pattern Structure:
      */
 
     private readonly pendingNotificationsPrefix = 'pending_notifications';
@@ -135,7 +135,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     /**
-     * Methods to manage message pending notifications:
+     * Methods to Manage Message Pending Notifications:
      */
 
     private parseCounter(value: string | null): number {
@@ -214,7 +214,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     /**
-     * Methods to manage contact pending notifications:
+     * Methods to Manage Contact Pending Notifications:
      */
 
 
@@ -262,16 +262,16 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     /**
-     * Methods to manage group pending notifications:
+     * Methods to Manage Group Pending Notifications:
      */
 
-    // Add a pending Group notification for a user
+    // Add a pending group notification for a user
     async addGroupNotification(userId: number, groupId: number): Promise<void> {
         const key = this.getGroupPendingNotificationsKey(userId);
         await this.redis.sadd(key, groupId.toString());
     }
 
-    // Get all pending Group notifications for a user
+    // Get all pending group notifications for a user
     async getWithOptionalPopAndFormatGroupNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<number[] | string[]> {
         const key = this.getGroupPendingNotificationsKey(userId);
         const members = await this.redis.smembers(key);
@@ -302,9 +302,39 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         return await this.getWithOptionalPopAndFormatGroupNotifications(userId, true, true) as string[];
     }
 
-    // Clear all pending Group notifications for a user
+    // Clear all pending group notifications for a user
     async clearGroupNotifications(userId: number): Promise<void> {
         const key = this.getGroupPendingNotificationsKey(userId);
         await this.redis.del(key);
     }
+
+    /**
+     * Methods to Manage All Pending Notifications At Once:
+     */
+
+    private async getFormattedWithOptionalPopAllNotifications(userId: number, pop: boolean = false): Promise<string[]> {
+        const notifications: string[] = [];
+        notifications.push(...await this.getWithOptionalPopAndFormatAllMessageNotification(userId, pop, true) as string[]);
+        notifications.push(...await this.getWithOptionalPopAndFormatContactNotifications(userId, pop, true) as string[]);
+        notifications.push(...await this.getWithOptionalPopAndFormatGroupNotifications(userId, pop, true) as string[]);
+        return notifications;
+    }
+
+    async getFormattedAllNotifications(userId: number): Promise<string[]> {
+        this.logger.log(`Getting all notifications for userId = ${userId}`);
+        return await this.getFormattedWithOptionalPopAllNotifications(userId, false);
+    }
+
+    async popFormattedAllNotifications(userId: number): Promise<string[]> {
+        this.logger.log(`Popping all notifications for userId = ${userId}`);
+        return await this.getFormattedWithOptionalPopAllNotifications(userId, true);
+    }
+
+    async clearAllNotifications(userId: number): Promise<void> {
+        this.logger.log(`Clearing all notifications for userId = ${userId}`);
+        await this.clearAllMessageNotifications(userId);
+        await this.clearContactNotifications(userId);
+        await this.clearGroupNotifications(userId);
+    }
+
 }

@@ -23,7 +23,7 @@ export class RedisUsersOnlineRepository implements OnModuleDestroy {
     }
 
 
-    async scanKeys(pattern: string): Promise<string[]> {
+    private async scanKeys(pattern: string): Promise<string[]> {
         const keys: string[] = [];
         let cursor = '0';
         do {
