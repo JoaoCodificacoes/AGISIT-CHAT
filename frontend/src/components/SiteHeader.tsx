@@ -15,7 +15,7 @@ export function SiteHeader() {
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="container h-14 flex items-center justify-between">
 
-                <Link href={isAuthenticated ? "/protected" : "/"} className="font-bold text-lg ml-4">
+            <Link href={isAuthenticated ? "/protected" : "/"} className="font-bold text-lg">
                     AGISIT Chat
                 </Link>
 

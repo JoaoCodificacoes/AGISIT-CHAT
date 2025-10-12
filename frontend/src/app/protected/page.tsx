@@ -1,9 +1,8 @@
 'use client';
 
-import React, {useCallback} from 'react';
+import React, { useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 import { useAuthStatus } from '@/hooks/useAuthStatus';
 import { useContacts } from "@/hooks/useContacts";
 import { useGroups } from "@/hooks/useGroups";
@@ -14,27 +13,28 @@ import GroupList from '../../components/GroupList';
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProtectedPage() {
-
     const { user, isAuthenticated } = useAuthStatus();
     const { toast } = useToast();
 
-    const showToast = useCallback((message: string, variant: "default" | "destructive" = "default") => {
-        toast({
-            title: variant === "destructive" ? "Error" : "Success",
-            description: message,
-            variant: variant,
-        });
-    }, [toast]);
-
+    const showToast = useCallback(
+        (message: string, variant: "default" | "destructive" = "default") => {
+            toast({
+                title: variant === "destructive" ? "Error" : "Success",
+                description: message,
+                variant,
+            });
+        },
+        [toast]
+    );
 
     const { contacts, addContact, removeContact } = useContacts(isAuthenticated, showToast);
     const { groups, createGroup, leaveGroup } = useGroups(isAuthenticated, showToast);
 
     return (
-        <div className="container py-8">
-            <Card className="max-w-4xl mx-auto">
+        <div className="w-full max-w-7xl mx-auto px-6 py-8">
+            <Card className="max-w-4xl mx-auto" aria-labelledby="dashboard-title">
                 <CardHeader>
-                    <CardTitle>Dashboard</CardTitle>
+                    <CardTitle id="dashboard-title">Dashboard</CardTitle>
                     <CardDescription>
                         You are logged in as: <strong>{user?.email}</strong>
                     </CardDescription>
@@ -46,7 +46,7 @@ export default function ProtectedPage() {
                             <TabsTrigger value="groups">Groups</TabsTrigger>
                         </TabsList>
 
-                        <TabsContent value="contacts" className="mt-4">
+                        <TabsContent value="contacts" className="mt-4 space-y-6">
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Your Contacts</CardTitle>
@@ -61,7 +61,7 @@ export default function ProtectedPage() {
                             </Card>
                         </TabsContent>
 
-                        <TabsContent value="groups" className="mt-4">
+                        <TabsContent value="groups" className="mt-4 space-y-6">
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Your Groups</CardTitle>

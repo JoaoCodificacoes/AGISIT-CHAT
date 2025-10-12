@@ -11,21 +11,13 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
     const { isAuthenticated, loading, token } = useAuthStatus();
 
     useEffect(() => {
-
         if (!loading && !isAuthenticated) {
             router.replace("/");
         }
     }, [loading, isAuthenticated, router]);
 
+    if (loading) return <LoadingComponent />;
+    if (!isAuthenticated) return null;
 
-    if (loading || !isAuthenticated) {
-        return <LoadingComponent />;
-    }
-
-
-    return (
-        <SocketProvider token={token!}>
-            {children}
-        </SocketProvider>
-    );
+    return <SocketProvider token={token!}>{children}</SocketProvider>;
 }
