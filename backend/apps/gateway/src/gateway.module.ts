@@ -9,6 +9,7 @@ import { WsJwtGuard } from "./websocket/WsJwtGuard";
 import {RedisBridge} from "./redis/gateway.redisBridge";
 import {CONFIG} from "./config";
 import {RedisUsersOnlineRepository} from "./redis/gateway.redisUsersOnlineRepository";
+import {RedisPendingNotificationsRepository} from "./redis/gateway.redisPendingNotificationsRepository";
 
 
 const microservices = ClientsModule.register([
@@ -34,6 +35,6 @@ const microservices = ClientsModule.register([
         microservices,
     ],
     controllers: [GatewayController],
-    providers: [JwtStrategy, SocketServer, WsJwtGuard, RedisBridge, RedisUsersOnlineRepository], // TODO verify if JwtStrategy is needed here
+    providers: [JwtStrategy, SocketServer, WsJwtGuard, RedisBridge, RedisUsersOnlineRepository, RedisPendingNotificationsRepository], // TODO verify if JwtStrategy is needed here
 })
 export class GatewayModule {}

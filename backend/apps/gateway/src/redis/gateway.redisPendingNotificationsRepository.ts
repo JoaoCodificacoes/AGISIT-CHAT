@@ -1,0 +1,310 @@
+import {Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
+import Redis from 'ioredis';
+import {createClient, RedisClientType} from "redis";
+import {CONFIG} from "../config";
+import {Socket} from "socket.io";
+
+interface MessagesInsideRedis {
+    contacts: Record<number, number>;
+    groups: Record<number, number>;
+
+}
+
+@Injectable()
+export class RedisPendingNotificationsRepository implements OnModuleDestroy {
+    private logger = new Logger(RedisPendingNotificationsRepository.name);
+
+    private redis: Redis;
+
+    constructor() {
+        this.redis = new Redis(CONFIG.REDIS_URL);
+        this.redis.on('connect', () => this.logger.log('Redis connected'));
+        this.redis.on('error', (err) => this.logger.error(`Redis error: ${err}`));
+    }
+
+    onModuleDestroy() {
+        this.redis.quit();
+    }
+
+    async scanKeys(pattern: string): Promise<string[]> {
+        const keys: string[] = [];
+        let cursor = '0';
+        do {
+            const [nextCursor, found] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+            cursor = nextCursor;
+            keys.push(...found);
+        } while (cursor !== '0');
+        return keys;
+    }
+
+    /**
+     * Key Structure:
+     */
+
+    private readonly pendingNotificationsPrefix = 'pending_notifications';
+    private readonly messageNotificationsSecondPrefix = 'message';
+    private readonly contactNotificationsSecondPrefix = 'contact';
+    private readonly groupNotificationsSecondPrefix = 'group';
+
+    private getPendingNotificationsKeyStructure(
+        secondPrefix: string,
+        userId: number,
+        contactId: number | null = null,
+        groupId: number | null = null
+    ): string {
+        if (
+            (contactId && groupId) ||
+            (secondPrefix === this.messageNotificationsSecondPrefix && !contactId && !groupId) ||
+            (secondPrefix !== this.messageNotificationsSecondPrefix && (contactId || groupId))
+        ) {
+            this.logger.error(`Error while creating key: secondPrefix = ${secondPrefix}, userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
+            // TODO solve error situation
+        }
+
+        if (secondPrefix === this.messageNotificationsSecondPrefix) { // TODO check if it is better to have userId:chatId or chatId:userId
+            return `${this.pendingNotificationsPrefix}:${secondPrefix}` +
+                (contactId ? `_${this.contactNotificationsSecondPrefix}` : `_${this.groupNotificationsSecondPrefix}`)
+                + `:${userId}:${contactId || groupId}`;
+        }
+        return `${this.pendingNotificationsPrefix}:${secondPrefix}:${userId}`;
+    }
+
+    private getMessagePendingNotificationsKey(userId: number, contactId: number | null, groupId: number | null): string {  // TODO adjust message format to handle both contactId and groupId
+        if (groupId && contactId || (!groupId && !contactId)) {
+            this.logger.error(`Error while creating message key: userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
+        }
+        return this.getPendingNotificationsKeyStructure(this.messageNotificationsSecondPrefix, userId, contactId, groupId);
+    }
+
+    private getMessageContactPendingNotificationsSubKey(userId: number, contactId: number): string {
+        return this.getPendingNotificationsKeyStructure(this.messageNotificationsSecondPrefix, userId, contactId, null);
+    }
+
+    private getMessageGroupPendingNotificationsSubKey(userId: number, groupId: number): string {
+        return this.getPendingNotificationsKeyStructure(this.messageNotificationsSecondPrefix, userId, null, groupId);
+    }
+
+    private getContactPendingNotificationsKey(userId: number): string {
+        return this.getPendingNotificationsKeyStructure(this.contactNotificationsSecondPrefix, userId);
+    }
+
+    private getGroupPendingNotificationsKey(userId: number): string {
+        return this.getPendingNotificationsKeyStructure(this.groupNotificationsSecondPrefix, userId);
+    }
+
+    private getAllMessagePendingNotificationsPattern(userId: number): string {
+        return `${this.pendingNotificationsPrefix}:${this.messageNotificationsSecondPrefix}_*:${userId}:*`;
+    }
+
+    /**
+     * Formating Notifications:
+     */
+
+    private formatMessagePendingNotification(
+        count: number,
+        contactId: number | null,
+        groupId: number | null
+    ): string {
+
+        if (groupId && contactId || (!groupId && !contactId)) {
+            this.logger.error(`Error while formatting message notification: contactId = ${contactId}, groupId = ${groupId}`);
+        }
+
+        const contactEmail = contactId ? `TODO get this email` : null; // TODO complete formatting
+        const groupName = groupId ? `TODO get this group name` : null; // TODO complete formatting
+
+        return `You have received ${count} new message${count > 1 ? 's' : ''} from ${contactEmail || groupName}`;
+    }
+
+    private formatMessageContactPendingNotification(count: number, contactId: number): string {
+        return this.formatMessagePendingNotification(count, contactId, null);
+    }
+
+    private formatMessageGroupPendingNotification(count: number, groupId: number): string {
+        return this.formatMessagePendingNotification(count, null, groupId);
+    }
+
+    private formatContactPendingNotification(contactId: number): string {
+        const contactEmail = `TODO get this email`; // TODO complete formatting
+        return `You have a new contact request from ${contactEmail}`;
+    }
+
+    private formatGroupPendingNotification(groupId: number): string {
+        const groupName = `TODO get this group name`; // TODO complete formatting
+        return `You have been added to the group ${groupName}`;
+    }
+
+    /**
+     * Methods to manage message pending notifications:
+     */
+
+    private parseCounter(value: string | null): number {
+        const parsed = parseInt(value ?? '0', 10);
+        return isNaN(parsed) ? 0 : parsed;
+        /*return value ? parseInt(value, 10) : 0;*/
+    }
+
+    // Increment the count of pending message notifications from a specific contact
+    async incrementMessageNotification(userId: number, contactId: number | null, groupId: number | null): Promise<void> {
+        const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
+        await this.redis.incr(key);
+    }
+
+    // Get the count of pending messages for a specific contact
+    async getMessageNotificationCount(userId: number, contactId: number | null, groupId: number | null): Promise<number> {
+        const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
+        const count = await this.redis.get(key);
+        return this.parseCounter(count);
+    }
+
+    // Get all pending message notifications, and optionally pop and format them
+    private async getWithOptionalPopAndFormatAllMessageNotification(
+        userId: number,
+        pop: boolean = false,
+        format: boolean = false
+    ): Promise<MessagesInsideRedis | string[]> {
+        const pattern = this.getAllMessagePendingNotificationsPattern(userId);
+        const keys = await this.scanKeys(pattern);
+
+        const contactsSet: Record<number, number> = {};
+        const groupsSet: Record<number, number> = {};
+        const formattedList: string[] = [];
+
+        for (const key of keys) {
+            const parts = key.split(':');
+            const targetIdStr = parts[parts.length - 1];
+            let value = pop ? await this.redis.getdel(key) : await this.redis.get(key);
+            const count = this.parseCounter(value);
+
+            if (key.includes(`_${this.contactNotificationsSecondPrefix}`)) {
+                const contactId = parseInt(targetIdStr);
+                !format ? contactsSet[contactId] = count : formattedList.push(this.formatMessageContactPendingNotification(count, contactId));
+            } else if (key.includes(`_${this.groupNotificationsSecondPrefix}`)) {
+                const groupId = parseInt(targetIdStr);
+                !format ? groupsSet[groupId] = count : formattedList.push(this.formatMessageGroupPendingNotification(count, groupId));
+            }
+        }
+
+        return !format ? {contacts: contactsSet, groups: groupsSet} : formattedList;
+    }
+
+    async getAllMessageNotifications(userId: number): Promise<MessagesInsideRedis> {
+        return await this.getWithOptionalPopAndFormatAllMessageNotification(userId, false, false) as MessagesInsideRedis;
+    }
+
+    async popAllMessageNotifications(userId: number): Promise<MessagesInsideRedis> {
+        return await this.getWithOptionalPopAndFormatAllMessageNotification(userId, true, false) as MessagesInsideRedis;
+    }
+
+    async getFormattedAllMessageNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatAllMessageNotification(userId, false, true) as string[];
+    }
+
+    async popFormattedAllMessageNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatAllMessageNotification(userId, true, true) as string[];
+    }
+
+    // Clear all message notifications for a user
+    async clearAllMessageNotifications(userId: number): Promise<void> {
+        const pattern = this.getAllMessagePendingNotificationsPattern(userId);
+        const keys = await this.scanKeys(pattern);
+        if (keys.length > 0) {
+            await this.redis.del(...keys);
+        }
+    }
+
+    /**
+     * Methods to manage contact pending notifications:
+     */
+
+
+    // Add a pending contact notification for a user
+    async addContactNotification(userId: number, contactId: number): Promise<void> {
+        const key = this.getContactPendingNotificationsKey(userId);
+        await this.redis.sadd(key, contactId.toString());
+    }
+
+    // Get all pending contact notifications for a user
+    async getWithOptionalPopAndFormatContactNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<number[] | string[]> {
+        const key = this.getContactPendingNotificationsKey(userId);
+        const members = await this.redis.smembers(key);
+
+        if (pop) {
+            await this.redis.del(key);
+        }
+
+        if (!format) {
+            return members.map(Number);
+        }
+        return members.map(id => this.formatContactPendingNotification(Number(id)));
+    }
+
+    async getContactNotifications(userId: number): Promise<number[]> {
+        return await this.getWithOptionalPopAndFormatContactNotifications(userId, false, false) as number[];
+    }
+
+    async popContactNotifications(userId: number): Promise<number[]> {
+        return await this.getWithOptionalPopAndFormatContactNotifications(userId, true, false) as number[];
+    }
+
+    async getFormattedContactNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatContactNotifications(userId, false, true) as string[];
+    }
+
+    async popFormattedContactNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatContactNotifications(userId, true, true) as string[];
+    }
+
+    // Clear all pending contact notifications for a user
+    async clearContactNotifications(userId: number): Promise<void> {
+        const key = this.getContactPendingNotificationsKey(userId);
+        await this.redis.del(key);
+    }
+
+    /**
+     * Methods to manage group pending notifications:
+     */
+
+    // Add a pending Group notification for a user
+    async addGroupNotification(userId: number, groupId: number): Promise<void> {
+        const key = this.getGroupPendingNotificationsKey(userId);
+        await this.redis.sadd(key, groupId.toString());
+    }
+
+    // Get all pending Group notifications for a user
+    async getWithOptionalPopAndFormatGroupNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<number[] | string[]> {
+        const key = this.getGroupPendingNotificationsKey(userId);
+        const members = await this.redis.smembers(key);
+
+        if (pop) {
+            await this.redis.del(key);
+        }
+
+        if (!format) {
+            return members.map(Number);
+        }
+        return members.map(id => this.formatGroupPendingNotification(Number(id)));
+    }
+
+    async getGroupNotifications(userId: number): Promise<number[]> {
+        return await this.getWithOptionalPopAndFormatGroupNotifications(userId, false, false) as number[];
+    }
+
+    async popGroupNotifications(userId: number): Promise<number[]> {
+        return await this.getWithOptionalPopAndFormatGroupNotifications(userId, true, false) as number[];
+    }
+
+    async getFormattedGroupNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatGroupNotifications(userId, false, true) as string[];
+    }
+
+    async popFormattedGroupNotifications(userId: number): Promise<string[]> {
+        return await this.getWithOptionalPopAndFormatGroupNotifications(userId, true, true) as string[];
+    }
+
+    // Clear all pending Group notifications for a user
+    async clearGroupNotifications(userId: number): Promise<void> {
+        const key = this.getGroupPendingNotificationsKey(userId);
+        await this.redis.del(key);
+    }
+}
