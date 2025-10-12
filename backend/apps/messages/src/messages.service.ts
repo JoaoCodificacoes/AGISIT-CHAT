@@ -6,16 +6,11 @@ import {
     HttpStatus
 } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
-import { PrismaService } from './prisma/prisma.service';
 import { createClient, RedisClientType } from "redis";
 import { CONFIG } from "./config";
 import { MessagesMetricsService } from './messages.metrics.service';
-import {ClientProxy, RpcException} from '@nestjs/microservices';
 import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
-import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "./config";
 import {CreateMessageDto} from "./dto/create-message.dto";
 import {ListMessagesDto} from "./dto/list-messages.dto";
 
