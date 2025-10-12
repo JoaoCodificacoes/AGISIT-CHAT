@@ -1,29 +1,14 @@
 import React from "react";
 import "./globals.css";
+import { NavButton } from "./components/layouts/NavButton";
+import DefaultLayout from "./components/layouts/DefaultLayout";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>
-        <div className="app">
-          <header className="site-header">
-            <div className="inner">
-              <div className="brand"><a href="/">AGISIT Chat</a></div>
-              <nav className="nav">
-                <a href="/">Home</a>
-                <a href="/register">Register</a>
-                <a href="/login">Login</a>
-              </nav>
-            </div>
-          </header>
-          <main className="container">
-            {children}
-          </main>
-          <footer className="site-footer">
-            <div>© {new Date().getFullYear()} AGISIT G28</div>
-          </footer>
-        </div>
-      </body>
-    </html>
-  );
+    const rootNavButtons = [
+        {href: "/", label: "Home" },
+        {href: "/register", label: "Register" },
+        {href: "/login", label: "Login" },
+    ]
+
+    return <DefaultLayout navButtons={rootNavButtons}>{children}</DefaultLayout>
 }

@@ -3,10 +3,17 @@
 import { SocketProvider } from "../components/SocketProvider";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {LoadingComponent} from "../components/LoadingComponent";
+import DefaultLayout from "../components/layouts/DefaultLayout";
+import {useAuthStatus} from "../hooks/useAuthStatus";
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const [token, setToken] = useState<string | null>(null);
+    const protectedNavButtons = [
+        { href: "/protected", label: "Protected" },
+        { href: "/", label: "Logout" },
+    ];
 
     useEffect(() => {
         const t = sessionStorage.getItem("token");
@@ -17,11 +24,11 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
         }
     }, [router]);
 
-    if (!token) return <p>Loading...</p>;
+    if (!token) return <LoadingComponent />;
 
     return (
         <SocketProvider token={token}>
-            {children}
+            <DefaultLayout navButtons={protectedNavButtons}>{children}</DefaultLayout>
         </SocketProvider>
     );
 }

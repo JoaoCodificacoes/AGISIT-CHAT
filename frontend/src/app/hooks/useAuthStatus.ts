@@ -23,8 +23,8 @@ export function useAuthStatus(): AuthStatus {
     const logout = useCallback(() => {
         sessionStorage.removeItem('token');
         setEmail(null);
-        router.replace('/');
-    }, [router]);
+        window.location.href = '/';
+    }, []);
 
     const fetchUser = useCallback(async () => {
         const token = getToken();

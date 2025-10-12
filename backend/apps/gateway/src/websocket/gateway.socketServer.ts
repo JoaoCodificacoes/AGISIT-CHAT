@@ -13,6 +13,7 @@ import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "../config";
 import {RedisUsersOnlineRepository} from "../redis/gateway.redisUsersOnlineRepository";
+import {RedisPendingNotificationsRepository} from "../redis/gateway.redisPendingNotificationsRepository";
 
 @WebSocketGateway({
     namespace: '/api', // Default namespace
@@ -30,10 +31,11 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
     constructor(
         private readonly jwtService: JwtService,
         private readonly usersOnlineRepository: RedisUsersOnlineRepository,
+        private readonly pendingNotificationsRepository: RedisPendingNotificationsRepository,
     ) {}
 
 
-    async handleConnection(client: Socket) { // TODO verify if async gives problems, if so remove await
+    async handleConnection(client: Socket) {
         // Logic of WsJwtGuard here, because handleConnection doesn't support @UseGuards here
 
         const token = client.handshake.auth?.token;
@@ -47,6 +49,8 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
             const userId = payload.sub;
             await this.usersOnlineRepository.addUserSocket(userId, client.id);
             this.logger.log(`[CONNECTION] User ID: ${userId}; Socket ID: ${client.id}; Total Sockets: ${await this.usersOnlineRepository.getUserSocketCount(userId)}`);
+
+            this.emitPendingNotificationsToUser(userId);
 
             // TODO needs to update users list in contacts, careful with amount of sockets
 
@@ -72,7 +76,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
 
     /*
     @UseGuards(WsJwtGuard)
-    @SubscribeMessage('userLogin') // Received tag must be the same as in protected page from frontend
+    @SubscribeMessage('userLogin') // Received tag must be the same as in the frontend
     handleExample(
         @ConnectedSocket() client: Socket,
     ) {
@@ -82,6 +86,22 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
 
     }
     */
+
+    @UseGuards(WsJwtGuard)
+    @SubscribeMessage('notifications:read')
+    handleReadNotifications(
+        @ConnectedSocket() client: Socket,
+    ) {
+        const userId = (client as any).user.sub;
+
+        this.pendingNotificationsRepository.clearAllNotifications(userId);
+    }
+
+    async emitPendingNotificationsToUser(toUserId: number) {
+        const notifications = await this.pendingNotificationsRepository.getFormattedAllNotifications(toUserId);
+        // Emit tag must be the same as in TODO complete from frontend
+        await this.emitToUser(toUserId, 'notifications:pending', notifications);
+    }
 
     async emitNewMessageToUser(toUserId: number, message: any) {
         // Emit tag must be the same as in chat page from frontend

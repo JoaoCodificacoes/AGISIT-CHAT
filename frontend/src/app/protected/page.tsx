@@ -17,7 +17,7 @@ export default function ProtectedPage() {
     const router = useRouter();
 
     const { toast, toastVisible, showToast } = useToast();
-    const { email, loading, isAuthenticated, logout } = useAuthStatus();
+    const { email, loading, isAuthenticated, logout, fetchUser } = useAuthStatus();
     const { contacts, addContact, removeContact } = useContacts(isAuthenticated, showToast);
     const { groups, createGroup, leaveGroup } = useGroups(isAuthenticated, showToast);
 
