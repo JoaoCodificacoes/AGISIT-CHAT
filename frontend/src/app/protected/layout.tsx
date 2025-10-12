@@ -1,34 +1,31 @@
-"use client";
+'use client';
 
-import { SocketProvider } from "../components/SocketProvider";
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {LoadingComponent} from "../components/LoadingComponent";
-import DefaultLayout from "../components/layouts/DefaultLayout";
-import {useAuthStatus} from "../hooks/useAuthStatus";
+import { useEffect } from "react";
+import { SocketProvider } from "@/components/SocketProvider";
+import { useAuthStatus } from "@/hooks/useAuthStatus";
+import { LoadingComponent } from "@/components/LoadingComponent";
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const [token, setToken] = useState<string | null>(null);
-    const protectedNavButtons = [
-        { href: "/protected", label: "Protected" },
-        { href: "/", label: "Logout" },
-    ];
+    const { isAuthenticated, loading, token } = useAuthStatus();
 
     useEffect(() => {
-        const t = sessionStorage.getItem("token");
-        if (!t) {
-            router.replace("/login"); // TODO verify if this condition is needed
-        } else {
-            setToken(t);
-        }
-    }, [router]);
 
-    if (!token) return <LoadingComponent />;
+        if (!loading && !isAuthenticated) {
+            router.replace("/");
+        }
+    }, [loading, isAuthenticated, router]);
+
+
+    if (loading || !isAuthenticated) {
+        return <LoadingComponent />;
+    }
+
 
     return (
-        <SocketProvider token={token}>
-            <DefaultLayout navButtons={protectedNavButtons}>{children}</DefaultLayout>
+        <SocketProvider token={token!}>
+            {children}
         </SocketProvider>
     );
 }

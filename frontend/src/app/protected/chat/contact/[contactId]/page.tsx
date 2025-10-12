@@ -1,50 +1,63 @@
 'use client';
 
-import {useParams, useRouter} from 'next/navigation';
-import {useChat} from "../../../../hooks/useChat";
-import {useToast} from "../../../../hooks/useToast";
-import {useAuthStatus} from "../../../../hooks/useAuthStatus";
-import {useEffect} from "react";
-import {LoadingComponent} from "../../../../components/LoadingComponent";
-import {MessageWindow} from "../../../../components/MessageWindow";
-import {SendMessageForm} from "../../../../components/SendMessageForm";
-import ToastNotification from "../../../../components/ToastNotification";
+import { useParams, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { Suspense } from 'react'; // 1. Import Suspense
 
-export default function ChatPage() {
-    const router = useRouter();
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
+
+import { useAuthStatus } from '@/hooks/useAuthStatus';
+import { useChat } from "@/hooks/useChat";
+import { LoadingComponent } from "@/components/LoadingComponent";
+import { MessageWindow } from "@/components/MessageWindow";
+import { SendMessageForm } from "@/components/SendMessageForm";
+
+
+function ChatClient() {
     const params = useParams();
+    const searchParams = useSearchParams();
     const contactId = Number(params?.contactId);
+    const contactEmail = searchParams.get('email');
 
-    const {toast, toastVisible, showToast} = useToast();
-    const {email, loading, isAuthenticated, logout} = useAuthStatus();
-    const {messages, sendMessage, user} = useChat(isAuthenticated, showToast, contactId);
+    const { isAuthenticated } = useAuthStatus();
+    const { messages, sendMessage, isLoading, currentUser } = useChat(contactId);
 
+    if (isLoading || !currentUser) {
+        return <LoadingComponent message="Loading chat..." />;
+    }
 
-    useEffect(() => {
-        console.log(`[TODO REMOVE] ChatPage rendered with contactId: ${contactId}, isAuthenticated: ${isAuthenticated}, loading: ${loading}`);
-        if (!loading && !isAuthenticated) {
-            router.replace('/login');
-        }
-        else if (!contactId) {
-            router.replace('/protected');
-        }
-    }, [loading, isAuthenticated, router]);
-
-    if (loading || !contactId || !user) return <LoadingComponent />;
-    if (!isAuthenticated) return null;
-
-    // TODO verify props order
     return (
-        <section className="card chat-page-section">
+        <div className="container py-8">
+            <Card className="flex flex-col h-[85vh] max-w-4xl mx-auto">
+                <CardHeader className="flex flex-row items-center justify-between border-b">
+                    <div className="flex items-center space-x-4">
+                        <Button variant="ghost" size="icon" asChild>
+                            <Link href="/protected">
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
+                        </Button>
+                        <div>
+                            <CardTitle>Chat with {contactEmail || '...'}</CardTitle>
+                        </div>
+                    </div>
+                </CardHeader>
 
-            <div className="chat-header">
-                <h2>Chat</h2>
-                <button className="btn" onClick={() => router.push('/protected')}>Back</button>
-            </div>
+                <CardContent className="flex-1 flex flex-col p-0 overflow-y-hidden">
+                    <MessageWindow messages={messages} userId={currentUser.id} />
+                    <SendMessageForm isAuthenticated={isAuthenticated} onSendMessage={sendMessage} />
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
 
-            <MessageWindow messages={messages} userId={user.userId}/>
-            <SendMessageForm isAuthenticated={isAuthenticated} onSendMessage={sendMessage}/>
-            <ToastNotification message={toast} isVisible={toastVisible}/>
-        </section>
+
+export default function ContactChatPage() {
+    return (
+        <Suspense fallback={<LoadingComponent message="Loading chat..." />}>
+            <ChatClient />
+        </Suspense>
     );
 }

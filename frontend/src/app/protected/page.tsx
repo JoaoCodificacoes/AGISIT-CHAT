@@ -1,90 +1,80 @@
 'use client';
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import ToastNotification from "../components/ToastNotification";
-import { useToast } from '../hooks/useToast';
-import { useAuthStatus } from '../hooks/useAuthStatus';
-import { useContacts } from "../hooks/useContacts";
-import { useGroups } from "../hooks/useGroups";
 
-import AddContactForm from './../components/AddContactForm';
-import ContactList from './../components/ContactList';
-import {LoadingComponent} from "../components/LoadingComponent";
-import AddGroupForm from './../components/AddGroupForm';
-import GroupList from './../components/GroupList';
+import React, {useCallback} from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import { useAuthStatus } from '@/hooks/useAuthStatus';
+import { useContacts } from "@/hooks/useContacts";
+import { useGroups } from "@/hooks/useGroups";
+import AddContactForm from '../../components/AddContactForm';
+import ContactList from '../../components/ContactList';
+import AddGroupForm from '../../components/AddGroupForm';
+import GroupList from '../../components/GroupList';
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProtectedPage() {
-    const router = useRouter();
 
-    const { toast, toastVisible, showToast } = useToast();
-    const { email, loading, isAuthenticated, logout, fetchUser } = useAuthStatus();
+    const { user, isAuthenticated } = useAuthStatus();
+    const { toast } = useToast();
+
+    const showToast = useCallback((message: string, variant: "default" | "destructive" = "default") => {
+        toast({
+            title: variant === "destructive" ? "Error" : "Success",
+            description: message,
+            variant: variant,
+        });
+    }, [toast]);
+
+
     const { contacts, addContact, removeContact } = useContacts(isAuthenticated, showToast);
     const { groups, createGroup, leaveGroup } = useGroups(isAuthenticated, showToast);
 
-    const [activeTab, setActiveTab] = useState<'contacts' | 'groups'>('contacts');
-
-    useEffect(() => {
-        if (!loading && !isAuthenticated) {
-            router.replace('/login');
-        }
-    }, [loading, isAuthenticated, router]);
-
-    if (loading) return <LoadingComponent />;
-    if (!isAuthenticated) return null;
-
     return (
-        <section className="card account-page-section">
-            <h2>Account</h2>
-            {email && <p>You are logged in as: <strong>{email}</strong></p>}
+        <div className="container py-8">
+            <Card className="max-w-4xl mx-auto">
+                <CardHeader>
+                    <CardTitle>Dashboard</CardTitle>
+                    <CardDescription>
+                        You are logged in as: <strong>{user?.email}</strong>
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="contacts" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="contacts">Contacts</TabsTrigger>
+                            <TabsTrigger value="groups">Groups</TabsTrigger>
+                        </TabsList>
 
-            <div className="account-logout-container">
-                <button className="btn" onClick={logout}>Logout</button>
-            </div>
+                        <TabsContent value="contacts" className="mt-4">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Your Contacts</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <AddContactForm
+                                        isAuthenticated={isAuthenticated}
+                                        onAddContact={addContact}
+                                    />
+                                    <ContactList contacts={contacts} removeContact={removeContact} />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
 
-            <hr className="section-divider" />
-
-            <div className="flex justify-center gap-4 mb-4">
-                <button
-                    className={`btn ${activeTab === 'contacts' ? 'btn-active' : ''}`}
-                    onClick={() => setActiveTab('contacts')}
-                >
-                    Contacts
-                </button>
-                <button
-                    className={`btn ${activeTab === 'groups' ? 'btn-active' : ''}`}
-                    onClick={() => setActiveTab('groups')}
-                >
-                    Groups
-                </button>
-            </div>
-
-            <ToastNotification message={toast} isVisible={toastVisible} />
-
-            {activeTab === 'contacts' ? (
-                <>
-                    <h3>Your Contacts</h3>
-                    <AddContactForm
-                        isAuthenticated={isAuthenticated}
-                        onAddContact={addContact}
-                    />
-                    <ContactList
-                        contacts={contacts}
-                        removeContact={removeContact}
-                    />
-                </>
-            ) : (
-                <>
-                    <h3>Your Groups</h3>
-                    <AddGroupForm
-                        contacts={contacts}
-                        onAddGroup={createGroup}
-                    />
-                    <GroupList
-                        groups={groups}
-                        onLeaveGroup={leaveGroup}
-                    />
-                </>
-            )}
-        </section>
+                        <TabsContent value="groups" className="mt-4">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Your Groups</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <AddGroupForm contacts={contacts} onAddGroup={createGroup} />
+                                    <GroupList groups={groups} onLeaveGroup={leaveGroup} />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
+        </div>
     );
 }

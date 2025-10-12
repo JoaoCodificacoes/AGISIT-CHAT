@@ -1,14 +1,38 @@
-import React from "react";
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
-import { NavButton } from "./components/layouts/NavButton";
-import DefaultLayout from "./components/layouts/DefaultLayout";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-    const rootNavButtons = [
-        {href: "/", label: "Home" },
-        {href: "/register", label: "Register" },
-        {href: "/login", label: "Login" },
-    ]
+import { ThemeProvider } from "@/components/theme-provider";
+import AppLayout from "@/components/layouts/AppLayout";
+import { Toaster } from "@/components/ui/toaster";
 
-    return <DefaultLayout navButtons={rootNavButtons}>{children}</DefaultLayout>
+const inter = Inter({ subsets: ["latin"] });
+
+export const metadata: Metadata = {
+    title: "AGISIT Chat",
+    description: "The ultimate chat app for your needs.",
+};
+
+export default function RootLayout({
+                                       children,
+                                   }: {
+    children: React.ReactNode;
+}) {
+    return (
+        <html lang="en" suppressHydrationWarning>
+        <body className={inter.className}>
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+        >
+            <AppLayout>
+                {children}
+            </AppLayout>
+            <Toaster />
+        </ThemeProvider>
+        </body>
+        </html>
+    );
 }
