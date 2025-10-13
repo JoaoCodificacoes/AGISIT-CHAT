@@ -160,7 +160,11 @@ Frontend: http://localhost:3000
 - [frontend/package.json](./frontend/package.json)
 
 ## Deployment on Kubernetes
-- [Kubernetes setup](./Setup.md)
+Firstly we need to push current docker images to a registry by running
+```bash
+./build-and-push-to-docker-hub.sh
+```
+- [Kubernetes setup](infra/Setup.md)
 
 ## Metrics:
 After Starting the Services  prometheus dashboard is acessible on :
