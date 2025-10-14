@@ -106,6 +106,8 @@ services:
     build:
       context: ./backend
       dockerfile: ./apps/groups/Dockerfile
+    ports:
+      - "4005:4000"
     env_file:
       - ./.env
     environment:

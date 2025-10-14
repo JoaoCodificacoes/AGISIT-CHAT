@@ -1,4 +1,4 @@
-import { Controller, Get, Logger } from '@nestjs/common'; // 🎯 Import Logger
+import { Controller, Get, Logger } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -8,7 +8,7 @@ import { UsersMetricsService } from './users.metrics.service';
 
 @Controller()
 export class UsersController {
-    private readonly logger = new Logger(UsersController.name); // 🎯 Initialize Logger
+    private readonly logger = new Logger(UsersController.name);
 
     constructor(private readonly usersService: UsersService, private readonly metrics: UsersMetricsService) {}
 

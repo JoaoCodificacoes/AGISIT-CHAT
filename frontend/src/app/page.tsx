@@ -22,12 +22,9 @@ export default function Home() {
     };
 
     return (
-        <main className="container mx-auto py-16">
-            <section className="text-center" aria-labelledby="hero-title">
-                <h1
-                    id="hero-title"
-                    className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground"
-                >
+        <main className="container mx-auto px-4 py-16">
+            <section className="text-center">
+                <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground">
                     AGISIT CHAT
                 </h1>
                 <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">

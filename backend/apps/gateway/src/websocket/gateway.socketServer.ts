@@ -74,18 +74,6 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
         }
     }
 
-    /*
-    @UseGuards(WsJwtGuard)
-    @SubscribeMessage('userLogin') // Received tag must be the same as in the frontend
-    handleExample(
-        @ConnectedSocket() client: Socket,
-    ) {
-        const userId = (client as any).user.sub;
-
-        // ...
-
-    }
-    */
 
     @UseGuards(WsJwtGuard)
     @SubscribeMessage('notifications:read')
