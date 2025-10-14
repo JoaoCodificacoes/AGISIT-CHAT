@@ -45,6 +45,11 @@ export function useAuthStatus(): AuthStatus {
             return;
         }
 
+        if (token === storedToken && user) { // Optimize to avoid refetching if token hasn't changed
+            setLoading(false);
+            return;
+        }
+
         setToken(storedToken);
 
         try {
@@ -60,12 +65,7 @@ export function useAuthStatus(): AuthStatus {
 
     useEffect(() => {
         fetchUser();
-    }, [fetchUser]);
-
-    useEffect(() => {
-        fetchUser();
     }, [fetchUser, pathname]);
-
 
     return {
         user,
