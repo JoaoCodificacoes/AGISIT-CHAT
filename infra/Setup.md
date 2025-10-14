@@ -156,5 +156,5 @@ Beware of checking in the Google Cloud console to see if everything was deleted.
 At the end, exit the `mgmt` node and stop the container:
 
 ```
-> just stop
+> exit
 ```
