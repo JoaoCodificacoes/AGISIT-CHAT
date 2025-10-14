@@ -12,7 +12,8 @@ import { createClient, RedisClientType } from 'redis';
 import { CONFIG } from './config';
 import { UserDto } from '@common/dtos/user.dto';
 import { CreateGroupDto } from '@common/dtos/create-group.dto';
-import { Group, GroupMember} from '@prisma-groups/client';
+import { Group, GroupMember } from '@prisma-groups/client';
+import { GroupsMetricsService } from './groups.metrics.service';
 
 @Injectable()
 export class GroupsService implements OnModuleInit {
@@ -22,6 +23,7 @@ export class GroupsService implements OnModuleInit {
     constructor(
         private prisma: PrismaService,
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
+        private readonly metrics: GroupsMetricsService,
     ) {}
 
     async onModuleInit() {
@@ -32,166 +34,218 @@ export class GroupsService implements OnModuleInit {
         this.logger.log('[GROUPS_SERVICE] Connected to Redis');
     }
 
-
-
     async createGroup(data: CreateGroupDto): Promise<Group> {
-        const { creatorId, name, memberIds } = data;
-        this.logger.log(`[createGroup] User ${creatorId} creating group "${name}"`);
+        const stopTimer = this.metrics.createGroupDurationSeconds.startTimer();
+        this.metrics.createGroupAttemptsTotal.inc();
 
-        const uniqueMemberIds = Array.from(new Set([creatorId, ...memberIds]));
+        try {
+            const { creatorId, name, memberIds } = data;
+            this.logger.log(`[createGroup] User ${creatorId} creating group "${name}"`);
 
-        if (uniqueMemberIds.length < 2) {
-            throw new RpcException({
-                message: 'A group must have at least two unique members.',
-                statusCode: HttpStatus.BAD_REQUEST,
-            });
-        }
+            const uniqueMemberIds = Array.from(new Set([creatorId, ...memberIds]));
 
+            if (uniqueMemberIds.length < 2) {
+                throw new RpcException({
+                    message: 'A group must have at least two unique members.',
+                    statusCode: HttpStatus.BAD_REQUEST,
+                });
+            }
 
-        await this._getUsersByIdsBatch(uniqueMemberIds);
+            await this._getUsersByIdsBatch(uniqueMemberIds);
 
-        const group = await this.prisma.group.create({
-            data: {
-                name,
-                creatorId,
-                members: {
-                    createMany: {
-                        data: uniqueMemberIds.map((userId) => ({
-                            userId,
-                            role: userId === creatorId ? 'OWNER' : 'MEMBER',
-                        })),
+            const group = await this.prisma.group.create({
+                data: {
+                    name,
+                    creatorId,
+                    members: {
+                        createMany: {
+                            data: uniqueMemberIds.map((userId) => ({
+                                userId,
+                                role: userId === creatorId ? 'OWNER' : 'MEMBER',
+                            })),
+                        },
                     },
                 },
-            },
-            include: { members: true },
-        });
+                include: { members: true },
+            });
 
-        this.logger.log(`[createGroup] Group "${group.name}" (ID: ${group.id}) created successfully.`);
-        await this._publishToRedis('groups:new', group);
+            this.logger.log(`[createGroup] Group "${group.name}" (ID: ${group.id}) created successfully.`);
+            await this._publishToRedis('groups:new', group);
 
-        return group;
+            stopTimer({ status: 'success' });
+            return group;
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
     }
 
     async listGroups(userId: number): Promise<Group[]> {
-        this.logger.log(`[listGroups] Fetching groups for User ID: ${userId}.`);
-        const memberships = await this.prisma.groupMember.findMany({
-            where: { userId },
-            include: { group: true },
-            orderBy: { group: { updatedAt: 'desc' } },
-        });
+        const stopTimer = this.metrics.listGroupsDurationSeconds.startTimer();
+        this.metrics.listGroupsAttemptsTotal.inc();
 
-        return memberships.map((m) => m.group);
+        try {
+            this.logger.log(`[listGroups] Fetching groups for User ID: ${userId}.`);
+            const memberships = await this.prisma.groupMember.findMany({
+                where: { userId },
+                include: { group: true },
+                orderBy: { group: { updatedAt: 'desc' } },
+            });
+
+            stopTimer({ status: 'success' });
+            return memberships.map((m) => m.group);
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
     }
 
     async getMembership(groupId: number, userId: number): Promise<GroupMember> {
-        this.logger.debug(`[getMembership] Checking membership for User ${userId} in Group ${groupId}.`);
-        const membership = await this.prisma.groupMember.findUnique({
-            where: { groupId_userId: { groupId, userId } },
-        });
+        const stopTimer = this.metrics.getMembershipDurationSeconds.startTimer();
+        this.metrics.getMembershipAttemptsTotal.inc();
 
-        if (!membership) {
-            throw new RpcException({
-                message: 'User is not a member of this group.',
-                statusCode: HttpStatus.FORBIDDEN,
-            });
-        }
-        return membership;
-    }
-
-    async getMembershipList(groupId: number): Promise<{ userId: number }[]> {
-        this.logger.log(`[getMembershipList] Fetching all members for Group ID ${groupId}.`);
-        const members = await this.prisma.groupMember.findMany({
-            where: { groupId },
-            select: { userId: true },
-        });
-
-        if (members.length === 0) {
-            throw new RpcException({
-                message: 'Group not found or has no members',
-                statusCode: HttpStatus.NOT_FOUND,
-            });
-        }
-        return members;
-    }
-
-    async leaveGroup(groupId: number, userId: number) {
-        this.logger.log(`[leaveGroup] User ${userId} attempting to leave Group ${groupId}.`);
-
-        return this.prisma.$transaction(async (tx) => {
-            const membership = await tx.groupMember.findUnique({
+        try {
+            this.logger.debug(`[getMembership] Checking membership for User ${userId} in Group ${groupId}.`);
+            const membership = await this.prisma.groupMember.findUnique({
                 where: { groupId_userId: { groupId, userId } },
             });
+
             if (!membership) {
                 throw new RpcException({
                     message: 'User is not a member of this group.',
                     statusCode: HttpStatus.FORBIDDEN,
                 });
             }
+            stopTimer({ status: 'success' });
+            return membership;
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
+    }
 
-            await tx.groupMember.delete({
-                where: { groupId_userId: { groupId, userId } },
+    async getMembershipList(groupId: number): Promise<{ userId: number }[]> {
+        const stopTimer = this.metrics.getMembershipListDurationSeconds.startTimer();
+        this.metrics.getMembershipListAttemptsTotal.inc();
+
+        try {
+            this.logger.log(`[getMembershipList] Fetching all members for Group ID ${groupId}.`);
+            const members = await this.prisma.groupMember.findMany({
+                where: { groupId },
+                select: { userId: true },
             });
-            this.logger.debug(`[leaveGroup] User ${userId} membership deleted from Group ${groupId}.`);
 
-            const remainingCount = await tx.groupMember.count({ where: { groupId } });
-
-            if (remainingCount === 0) {
-                await tx.group.delete({ where: { id: groupId } });
-                this.logger.log(`[leaveGroup] Group ${groupId} deleted as it was empty.`);
-                await this._publishToRedis('groups:deleted', { groupId });
-                return { success: true, groupDeleted: true };
-            } else {
-                await this._publishToRedis('groups:member_left', { groupId, userId });
-                return { success: true, groupDeleted: false };
+            if (members.length === 0) {
+                throw new RpcException({
+                    message: 'Group not found or has no members',
+                    statusCode: HttpStatus.NOT_FOUND,
+                });
             }
-        });
+
+            stopTimer({ status: 'success' });
+            return members;
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
+    }
+
+    async leaveGroup(groupId: number, userId: number) {
+        const stopTimer = this.metrics.leaveGroupDurationSeconds.startTimer();
+        this.metrics.leaveGroupAttemptsTotal.inc();
+
+        try {
+            this.logger.log(`[leaveGroup] User ${userId} attempting to leave Group ${groupId}.`);
+            const result = await this.prisma.$transaction(async (tx) => {
+                const membership = await tx.groupMember.findUnique({
+                    where: { groupId_userId: { groupId, userId } },
+                });
+                if (!membership) {
+                    throw new RpcException({
+                        message: 'User is not a member of this group.',
+                        statusCode: HttpStatus.FORBIDDEN,
+                    });
+                }
+                await tx.groupMember.delete({
+                    where: { groupId_userId: { groupId, userId } },
+                });
+                const remainingCount = await tx.groupMember.count({ where: { groupId } });
+                if (remainingCount === 0) {
+                    await tx.group.delete({ where: { id: groupId } });
+                    await this._publishToRedis('groups:deleted', { groupId });
+                    return { success: true, groupDeleted: true };
+                } else {
+                    await this._publishToRedis('groups:member_left', { groupId, userId });
+                    return { success: true, groupDeleted: false };
+                }
+            });
+            stopTimer({ status: 'success' });
+            return result;
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
     }
 
     async removeMember(groupId: number, userId: number, removerId: number) {
-        this.logger.log(`[removeMember] User ${removerId} removing User ${userId} from Group ${groupId}.`);
-        await this._ensureUserIsOwner(groupId, removerId);
+        const stopTimer = this.metrics.removeMemberDurationSeconds.startTimer();
+        this.metrics.removeMemberAttemptsTotal.inc();
 
-        const { count } = await this.prisma.groupMember.deleteMany({
-            where: { groupId, userId },
-        });
+        try {
+            this.logger.log(`[removeMember] User ${removerId} removing User ${userId} from Group ${groupId}.`);
+            await this._ensureUserIsOwner(groupId, removerId);
 
-        if (count > 0) {
-            this.logger.log(`[removeMember] User ${userId} removed from Group ${groupId}.`);
-            await this._publishToRedis('groups:member_removed', { groupId, userId });
-        } else {
-            this.logger.warn(`[removeMember] Target User ${userId} was not a member of Group ${groupId}. No action taken.`);
+            const { count } = await this.prisma.groupMember.deleteMany({
+                where: { groupId, userId },
+            });
+
+            if (count > 0) {
+                this.logger.log(`[removeMember] User ${userId} removed from Group ${groupId}.`);
+                await this._publishToRedis('groups:member_removed', { groupId, userId });
+            }
+            stopTimer({ status: 'success' });
+            return { success: true };
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
         }
-
-        return { success: true };
     }
 
     async addMember(groupId: number, userIds: number[], adderId: number) {
-        this.logger.log(`[addMember] User ${adderId} adding members to Group ${groupId}.`);
-        await this._ensureUserIsOwner(groupId, adderId);
+        const stopTimer = this.metrics.addMemberDurationSeconds.startTimer();
+        this.metrics.addMemberAttemptsTotal.inc();
 
-        const usersToAdd = await this._getUsersByIdsBatch(userIds);
-        if (usersToAdd.length === 0) {
-            return { success: true, addedCount: 0, message: 'No valid users to add.' };
+        try {
+            this.logger.log(`[addMember] User ${adderId} adding members to Group ${groupId}.`);
+            await this._ensureUserIsOwner(groupId, adderId);
+
+            const usersToAdd = await this._getUsersByIdsBatch(userIds);
+            if (usersToAdd.length === 0) {
+                stopTimer({ status: 'success' });
+                return { success: true, addedCount: 0, message: 'No valid users to add.' };
+            }
+
+            const { count } = await this.prisma.groupMember.createMany({
+                data: usersToAdd.map(user => ({
+                    groupId,
+                    userId: user.id,
+                    role: 'MEMBER',
+                })),
+                skipDuplicates: true,
+            });
+
+            this.logger.log(`[addMember] Added ${count} new members to Group ${groupId}.`);
+            if (count > 0) {
+                const addedUserIds = usersToAdd.map(u => u.id);
+                await this._publishToRedis('groups:members_added', { groupId, userIds: addedUserIds });
+            }
+            stopTimer({ status: 'success' });
+            return { success: true, addedCount: count };
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
         }
-
-        const { count } = await this.prisma.groupMember.createMany({
-            data: usersToAdd.map(user => ({
-                groupId,
-                userId: user.id,
-                role: 'MEMBER',
-            })),
-            skipDuplicates: true,
-        });
-
-        this.logger.log(`[addMember] Added ${count} new members to Group ${groupId}.`);
-        if (count > 0) {
-            const addedUserIds = usersToAdd.map(u => u.id);
-            await this._publishToRedis('groups:members_added', { groupId, userIds: addedUserIds });
-        }
-
-        return { success: true, addedCount: count };
     }
-
 
     private async _ensureUserIsOwner(groupId: number, userId: number): Promise<void> {
         const membership = await this.getMembership(groupId, userId);
@@ -204,28 +258,35 @@ export class GroupsService implements OnModuleInit {
         }
     }
 
-
     private async _getUsersByIdsBatch(userIds: number[]): Promise<UserDto[]> {
-        if (!userIds || userIds.length === 0) return [];
-        this.logger.debug(`[getUsersByIdsBatch] Requesting user data for ${userIds.length} IDs.`);
+        const stopTimer = this.metrics.validateUsersDurationSeconds.startTimer();
+        this.metrics.validateUsersAttemptsTotal.inc();
 
-        const uniqueIds = [...new Set(userIds)];
-
-
-        const users: UserDto[] = await firstValueFrom(
-            this.redisService.send({ cmd: 'users:find_many_by_ids' }, { ids: uniqueIds })
-        );
-
-        if (!users || users.length !== uniqueIds.length) {
-            this.logger.error(`[getUsersByIdsBatch] Mismatch in user lookup. Requested ${uniqueIds.length}, found ${users?.length || 0}.`);
-            throw new RpcException({
-                message: 'One or more users not found.',
-                statusCode: HttpStatus.NOT_FOUND,
-            });
+        if (!userIds || userIds.length === 0) {
+            stopTimer({ status: 'success' });
+            return [];
         }
-        return users;
-    }
 
+        try {
+            this.logger.debug(`[getUsersByIdsBatch] Requesting user data for ${userIds.length} IDs.`);
+            const uniqueIds = [...new Set(userIds)];
+            const users: UserDto[] = await firstValueFrom(
+                this.redisService.send({ cmd: 'users:find_many_by_ids' }, { ids: uniqueIds })
+            );
+
+            if (!users || users.length !== uniqueIds.length) {
+                throw new RpcException({
+                    message: 'One or more users not found.',
+                    statusCode: HttpStatus.NOT_FOUND,
+                });
+            }
+            stopTimer({ status: 'success' });
+            return users;
+        } catch (e) {
+            stopTimer({ status: 'failure' });
+            throw e;
+        }
+    }
 
     private async _publishToRedis<T>(channel: string, content: T): Promise<void> {
         if (!this.redisClient?.isReady) {
