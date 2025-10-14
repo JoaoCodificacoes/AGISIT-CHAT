@@ -7,7 +7,7 @@ import { CreateGroupDto } from "@common/dtos/create-group.dto";
 export class GroupsController {
     private readonly logger = new Logger(GroupsController.name);
 
-    constructor(private groupsService: GroupsService) {}
+    constructor(private groupsService: GroupsService,private readonly metrics: any,) {}
 
     @MessagePattern({ cmd: 'groups:create_group' })
     async createGroup(
