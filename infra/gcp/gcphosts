@@ -1,9 +1,9 @@
 # file: gcphosts
 
-master  ansible_host=34.12.28.247 ansible_user=ubuntu ansible_connection=ssh
-worker1 ansible_host=34.147.6.101 ansible_user=ubuntu ansible_connection=ssh
-worker2 ansible_host=34.90.31.114 ansible_user=ubuntu ansible_connection=ssh
-worker3 ansible_host=34.147.76.104 ansible_user=ubuntu ansible_connection=ssh
+master  ansible_host=34.90.238.199 ansible_user=ubuntu ansible_connection=ssh
+worker1 ansible_host=34.6.58.141 ansible_user=ubuntu ansible_connection=ssh
+worker2 ansible_host=34.6.50.74 ansible_user=ubuntu ansible_connection=ssh
+worker3 ansible_host=34.91.164.95 ansible_user=ubuntu ansible_connection=ssh
 
 [osmgmt]
 localhost           ansible_connection=local

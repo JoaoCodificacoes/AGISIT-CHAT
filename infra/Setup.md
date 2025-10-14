@@ -1,6 +1,6 @@
 # Deployment of AGISIT CHAT in a Self Hosted Kubernetes cluster
 
-//TODO forgot build an push to dockerhub
+
 Firstly, we have to create a new container with the `mgmt` image. This container will be used to run the Terraform commands.
 ```bash
 docker build -t mgmt .
@@ -24,8 +24,8 @@ Then, login into gcloud:
 You can now initialize Terraform (in the `mgmt` container) in order to eventually satisfy some plugin requirements:
 
 ```
-root@mgmt:∼ > cd infra/gcp
-root@mgmt:∼infra/gcp > terraform init
+root@mgmt:∼ > cd gcp/
+root@mgmt:∼/gcp > terraform init
 ```
 
 Generate a new SSH key pair in the `mgmt` container:
@@ -55,10 +55,10 @@ Once the command finishes, Terraform will create a new ``terraform.tfstate`` fil
 From terraform output update accordingly:
 ```bash
 cat >> /etc/hosts << EOF
-34.12.28.247 master
-34.147.6.101 worker1
-34.90.31.114 worker2
-34.147.76.104 worker3
+34.90.238.199 master
+34.6.58.141 worker1
+34.6.50.74 worker2
+34.91.164.95 worker3
 EOF
 ```
 Now cd into the ``ansible`` folder and run the following command:
