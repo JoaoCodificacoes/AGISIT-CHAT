@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {authApi} from "@/lib/api";
 
 
@@ -20,6 +20,8 @@ interface AuthStatus {
 
 export function useAuthStatus(): AuthStatus {
     const router = useRouter();
+    const pathname = usePathname();
+
     // 3. Add state to hold the full user object
     const [user, setUser] = useState<AuthUser | null>(null);
     const [token, setToken] = useState<string | null>(null);
@@ -59,6 +61,10 @@ export function useAuthStatus(): AuthStatus {
     useEffect(() => {
         fetchUser();
     }, [fetchUser]);
+
+    useEffect(() => {
+        fetchUser();
+    }, [fetchUser, pathname]);
 
 
     return {
