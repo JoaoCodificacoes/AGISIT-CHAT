@@ -8,7 +8,7 @@ const GROUPS_METRICS_CONFIG: MetricsConfig = {
 };
 
 @Injectable()
-export class GroupMetricsService extends BaseMetricsService {
+export class GroupsMetricsService extends BaseMetricsService {
 
     constructor() {
         super(GROUPS_METRICS_CONFIG);

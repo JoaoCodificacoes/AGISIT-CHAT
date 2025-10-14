@@ -4,7 +4,7 @@ import { GroupsController } from './groups.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {CONFIG} from "./config";
-import {GroupMetricsService} from "./group.metrics.service";
+import {GroupsMetricsService} from "./groups.metrics.service";
 
 const clients = ClientsModule.register([
     {
@@ -21,8 +21,8 @@ const clients = ClientsModule.register([
 
 @Module({
     imports: [clients],
-    providers: [GroupsService, PrismaService,GroupMetricsService],
+    providers: [GroupsService, PrismaService,GroupsMetricsService],
     controllers: [GroupsController],
-    exports: [GroupMetricsService],
+    exports: [GroupsMetricsService],
 })
 export class GroupsModule {}
