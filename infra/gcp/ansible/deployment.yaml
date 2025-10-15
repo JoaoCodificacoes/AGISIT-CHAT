@@ -717,7 +717,7 @@ spec:
             - containerPort: 3000
           env:
             - name: NEXT_PUBLIC_API_BASE
-              value: "http://agisit-g28.duckdns.org:31526/api"
+              value: "http://agisit-g28.duckdns.org:31700/api"
 ---
 apiVersion: v1
 kind: Service
@@ -874,6 +874,58 @@ spec:
       targetPort: 3000
       nodePort: 30300
 ---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-config
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    deleteDatasources:
+      - name: Prometheus
+        orgId: 1
+
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-service:9090
+        isDefault: true
+
+
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'default'
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 5
+        options:
+          path: /etc/grafana/provisioning/dashboards-configmap
+
+
+
+
+
+---
+# === PVC: Grafana persistent data ===
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+
+---
+# === DEPLOYMENT: Grafana ===
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -898,3 +950,33 @@ spec:
               value: admin
             - name: GF_SECURITY_ADMIN_PASSWORD
               value: admin
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+          volumeMounts:
+            # Mount specific provisioning files into their expected subdirectories to avoid shadowing the root provisioning dir
+            - name: grafana-config
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+            - name: grafana-config
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+
+            # Dashboards ConfigMap (read-only, provisioned automatically)
+            - name: grafana-dashboards
+              mountPath: /etc/grafana/provisioning/dashboards-configmap
+
+            # Persistent storage for user-created dashboards and Grafana DB
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: grafana-config
+          configMap:
+            name: grafana-config
+        - name: grafana-dashboards
+          configMap:
+            name: grafana-dashboards
+        - name: grafana-storage
+          persistentVolumeClaim:
+            claimName: grafana-storage
+
+

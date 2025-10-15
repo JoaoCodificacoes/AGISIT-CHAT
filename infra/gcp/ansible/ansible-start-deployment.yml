@@ -3,12 +3,44 @@
   become: yes
   become_user: root
   become_method: sudo
-  tasks:
-    - name: Copy kubernetes deployment file
-      copy: 
-        src: deployment.yaml
-        dest: /home/ubuntu/deployment.yaml
-        mode: 0777
+  vars:
+    dashboards_dir: "../../monitoring/grafana/provisioning/dashboards"
+    remote_path: "/home/ubuntu"
+    configmap_file: "grafana-dashboards.yaml"
 
-    - name: Start deployment
-      shell: kubectl apply -f /home/ubuntu/deployment.yaml
+  tasks:
+    - name: Find all dashboard JSON files
+      find:
+        paths: "{{ dashboards_dir }}"
+        patterns: "*.json"
+      delegate_to: localhost
+      register: dashboard_files
+
+    - name: Generate Grafana dashboards ConfigMap from JSON files
+      shell: |
+        FILE_ARGS=""
+        {% for f in dashboard_files.files %}
+        FILE_ARGS+=" --from-file={{ f.path }}"
+        {% endfor %}
+        kubectl create configmap grafana-dashboards $FILE_ARGS -o yaml --dry-run=client > {{ dashboards_dir }}/{{ configmap_file }}
+      args:
+        executable: /bin/bash
+      delegate_to: localhost
+
+    - name: Copy deployment.yaml to master
+      copy:
+        src: "deployment.yaml"
+        dest: "{{ remote_path }}/deployment.yaml"
+        mode: '0777'
+
+    - name: Copy grafana-dashboards.yaml to master
+      copy:
+        src: "{{ dashboards_dir }}/{{ configmap_file }}"
+        dest: "{{ remote_path }}/{{ configmap_file }}"
+        mode: '0644'
+
+    - name: Apply Grafana dashboards ConfigMap
+      shell: kubectl apply -f {{ remote_path }}/{{ configmap_file }}
+
+    - name: Apply main deployment
+      shell: kubectl apply -f {{ remote_path }}/deployment.yaml

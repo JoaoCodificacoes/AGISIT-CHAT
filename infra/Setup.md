@@ -55,10 +55,10 @@ Once the command finishes, Terraform will create a new ``terraform.tfstate`` fil
 From terraform output update accordingly:
 ```bash
 cat >> /etc/hosts << EOF
-34.90.238.199 master
-34.6.58.141 worker1
-34.6.50.74 worker2
-34.91.164.95 worker3
+34.12.121.228 master
+34.32.211.118 worker1
+34.147.118.254 worker2
+34.91.60.237 worker3
 EOF
 ```
 Now cd into the ``ansible`` folder and run the following command:
