@@ -179,6 +179,7 @@ services:
     environment:
       NODE_ENV: docker
     depends_on:
+
       db-messages:
         condition: service_healthy
       redis:

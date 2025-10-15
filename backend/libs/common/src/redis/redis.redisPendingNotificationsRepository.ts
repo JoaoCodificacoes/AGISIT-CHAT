@@ -1,8 +1,9 @@
 import {Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
 import Redis from 'ioredis';
 import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "../config";
-import {Socket} from "socket.io";
+import {DEFAULTS} from "../config";
+import {RedisClient} from "ioredis/built/connectors/SentinelConnector/types";
+import {RedisUsersOnlineRepository} from "./redis.redisUsersOnlineRepository";
 
 interface MessagesInsideRedis {
     contacts: Record<number, number>;
@@ -16,8 +17,10 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
 
     private redis: Redis;
 
-    constructor() {
-        this.redis = new Redis(CONFIG.REDIS_URL);
+    constructor(
+        private readonly redisUsersOnlineRepository: RedisUsersOnlineRepository,
+    ) {
+        this.redis = new Redis(DEFAULTS.REDIS_URL);
         this.redis.on('connect', () => this.logger.log('Redis connected'));
         this.redis.on('error', (err) => this.logger.error(`Redis error: ${err}`));
     }
@@ -49,8 +52,8 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     private getPendingNotificationsKeyStructure(
         secondPrefix: string,
         userId: number,
-        contactId: number | null = null,
-        groupId: number | null = null
+        contactId: number | null | undefined = null,
+        groupId: number | null | undefined = null
     ): string {
         if (
             (contactId && groupId) ||
@@ -69,7 +72,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         return `${this.pendingNotificationsPrefix}:${secondPrefix}:${userId}`;
     }
 
-    private getMessagePendingNotificationsKey(userId: number, contactId: number | null, groupId: number | null): string {  // TODO adjust message format to handle both contactId and groupId
+    private getMessagePendingNotificationsKey(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): string {  // TODO adjust message format to handle both contactId and groupId
         if (groupId && contactId || (!groupId && !contactId)) {
             this.logger.error(`Error while creating message key: userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
         }
@@ -102,8 +105,8 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
 
     private formatMessagePendingNotification(
         count: number,
-        contactId: number | null,
-        groupId: number | null
+        contactId: number | null | undefined,
+        groupId: number | null | undefined
     ): string {
 
         if (groupId && contactId || (!groupId && !contactId)) {
@@ -145,13 +148,15 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     // Increment the count of pending message notifications from a specific contact
-    async incrementMessageNotification(userId: number, contactId: number | null, groupId: number | null): Promise<void> {
+    async incrementMessageNotification(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): Promise<void> {
+        this.logger.log(`[IncrementMessageNotification] userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
+        if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
         const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
         await this.redis.incr(key);
     }
 
     // Get the count of pending messages for a specific contact
-    async getMessageNotificationCount(userId: number, contactId: number | null, groupId: number | null): Promise<number> {
+    async getMessageNotificationCount(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): Promise<number> {
         const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
         const count = await this.redis.get(key);
         return this.parseCounter(count);
@@ -220,6 +225,8 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
 
     // Add a pending contact notification for a user
     async addContactNotification(userId: number, contactId: number): Promise<void> {
+        this.logger.log(`[AddContactNotification] userId = ${userId}, contactId = ${contactId}`);
+        if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
         const key = this.getContactPendingNotificationsKey(userId);
         await this.redis.sadd(key, contactId.toString());
     }
@@ -267,6 +274,8 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
 
     // Add a pending group notification for a user
     async addGroupNotification(userId: number, groupId: number): Promise<void> {
+        this.logger.log(`[AddGroupNotification] userId = ${userId}, groupId = ${groupId}`);
+        if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
         const key = this.getGroupPendingNotificationsKey(userId);
         await this.redis.sadd(key, groupId.toString());
     }
@@ -321,17 +330,17 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     }
 
     async getFormattedAllNotifications(userId: number): Promise<string[]> {
-        this.logger.log(`Getting all notifications for userId = ${userId}`);
+        this.logger.log(`[GetAllNotifications] userId = ${userId}`);
         return await this.getFormattedWithOptionalPopAllNotifications(userId, false);
     }
 
     async popFormattedAllNotifications(userId: number): Promise<string[]> {
-        this.logger.log(`Popping all notifications for userId = ${userId}`);
+        this.logger.log(`[PopAll] userId = ${userId}`);
         return await this.getFormattedWithOptionalPopAllNotifications(userId, true);
     }
 
     async clearAllNotifications(userId: number): Promise<void> {
-        this.logger.log(`Clearing all notifications for userId = ${userId}`);
+        this.logger.log(`[ClearAll] userId = ${userId}`);
         await this.clearAllMessageNotifications(userId);
         await this.clearContactNotifications(userId);
         await this.clearGroupNotifications(userId);

@@ -12,6 +12,8 @@ import { createClient, RedisClientType } from "redis";
 import { CONFIG } from "./config";
 import {UserDto} from "@common/dtos/user.dto";
 import {CreateGroupDto} from "@common/dtos/create-group.dto";
+import {forEachResolvedProjectReference} from "ts-loader/dist/instances";
+import {RedisPendingNotificationsRepository} from "@common/redis/redis.redisPendingNotificationsRepository";
 
 
 
@@ -22,6 +24,7 @@ export class GroupsService implements OnModuleInit {
 
     constructor(
         private prisma: PrismaService,
+        private readonly redisPendingNotificationsRepository: RedisPendingNotificationsRepository,
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy, // For publishing events
     ) { }
 
@@ -111,6 +114,11 @@ export class GroupsService implements OnModuleInit {
                 updatedAt: group.updatedAt,
             });
 
+            group.members
+                .filter(member => member.userId !== group.creatorId)
+                .forEach(member => {
+                    this.redisPendingNotificationsRepository.addGroupNotification(member.userId, group.id);
+                });
 
             return group;
 

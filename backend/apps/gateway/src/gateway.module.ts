@@ -8,8 +8,8 @@ import { SocketServer} from "./websocket/gateway.socketServer";
 import { WsJwtGuard } from "./websocket/WsJwtGuard";
 import {RedisBridge} from "./redis/gateway.redisBridge";
 import {CONFIG} from "./config";
-import {RedisUsersOnlineRepository} from "./redis/gateway.redisUsersOnlineRepository";
-import {RedisPendingNotificationsRepository} from "./redis/gateway.redisPendingNotificationsRepository";
+import {RedisUsersOnlineRepository} from '@common/redis/redis.redisUsersOnlineRepository';
+import {RedisPendingNotificationsRepository} from '@common/redis/redis.redisPendingNotificationsRepository';
 
 
 const microservices = ClientsModule.register([

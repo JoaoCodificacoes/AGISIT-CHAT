@@ -1,19 +1,17 @@
 import {Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
 import Redis from 'ioredis';
 import {createClient, RedisClientType} from "redis";
-import {CONFIG} from "../config";
+import {DEFAULTS} from "../config"
 import {Socket} from "socket.io";
 
 @Injectable()
 export class RedisUsersOnlineRepository implements OnModuleDestroy {
     private logger = new Logger(RedisUsersOnlineRepository.name);
 
-    private readonly onlineUsersKey = 'online_users';
-
     private redis: Redis;
 
     constructor() {
-        this.redis = new Redis(CONFIG.REDIS_URL);
+        this.redis = new Redis(DEFAULTS.REDIS_URL);
         this.redis.on('connect', () => this.logger.log('Redis connected'));
         this.redis.on('error', (err) => this.logger.error('Redis error', err));
     }
@@ -94,6 +92,11 @@ export class RedisUsersOnlineRepository implements OnModuleDestroy {
     async isUserOnline(userId: number): Promise<boolean> {
         const count = await this.getUserSocketCount(userId);
         return count > 0;
+    }
+
+    async isUserOffline(userId: number): Promise<boolean> {
+        const count = await this.getUserSocketCount(userId);
+        return count <= 0;
     }
 
 }

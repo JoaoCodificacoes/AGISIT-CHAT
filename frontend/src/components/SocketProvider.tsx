@@ -4,7 +4,7 @@ import { LoadingComponent } from "./LoadingComponent";
 
 const SocketContext = createContext<Socket | null>(null);
 
-export const SocketProvider = ({ token, children }: { token: string; children: React.ReactNode }) => {
+export const SocketProvider = ({ token, children }: { token: string | null; children: React.ReactNode }) => {
     const socketRef = useRef<Socket | null>(null);
     const [connected, setConnected] = useState(false);
 
@@ -41,9 +41,11 @@ export const SocketProvider = ({ token, children }: { token: string; children: R
         };
     }, [token]);
 
+    const socketValue = connected ? socketRef.current : null;
+
     return (
-        <SocketContext.Provider value={socketRef.current}>
-            {connected ? children : <LoadingComponent />}
+        <SocketContext.Provider value={socketValue}>
+            {children}
         </SocketContext.Provider>
     );
 };

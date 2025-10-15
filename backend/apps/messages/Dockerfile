@@ -23,7 +23,7 @@ COPY package*.json ./
 RUN npm ci
 
 
-COPY --from=libs-builder backend/dist/libs ./dist/libs
+COPY --from=libs-builder /backend/dist/libs ./dist/libs
 
 
 

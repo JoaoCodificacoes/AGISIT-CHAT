@@ -12,8 +12,8 @@ import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
 import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "../config";
-import {RedisUsersOnlineRepository} from "../redis/gateway.redisUsersOnlineRepository";
-import {RedisPendingNotificationsRepository} from "../redis/gateway.redisPendingNotificationsRepository";
+import {RedisUsersOnlineRepository} from '@common/redis/redis.redisUsersOnlineRepository';
+import {RedisPendingNotificationsRepository} from '@common/redis/redis.redisPendingNotificationsRepository';
 
 @WebSocketGateway({
     namespace: '/api', // Default namespace
@@ -49,8 +49,6 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
             const userId = payload.sub;
             await this.usersOnlineRepository.addUserSocket(userId, client.id);
             this.logger.log(`[CONNECTION] User ID: ${userId}; Socket ID: ${client.id}; Total Sockets: ${await this.usersOnlineRepository.getUserSocketCount(userId)}`);
-
-            this.emitPendingNotificationsToUser(userId);
 
             // TODO needs to update users list in contacts, careful with amount of sockets
 
@@ -94,12 +92,27 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
     ) {
         const userId = (client as any).user.sub;
 
+        this.logger.log(`[HandleReadNotifications] userID: ${userId}`);
+
         this.pendingNotificationsRepository.clearAllNotifications(userId);
+    }
+
+    @UseGuards(WsJwtGuard)
+    @SubscribeMessage('notifications:ask')
+    handleAskNotifications(
+        @ConnectedSocket() client: Socket,
+    ) {
+        const userId = (client as any).user.sub;
+
+        this.logger.log(`[HandleAskNotifications] userID: ${userId}`);
+
+        this.emitPendingNotificationsToUser(userId);
     }
 
     async emitPendingNotificationsToUser(toUserId: number) {
         const notifications = await this.pendingNotificationsRepository.getFormattedAllNotifications(toUserId);
         // Emit tag must be the same as in TODO complete from frontend
+        //if (notifications.length <= 0) return;
         await this.emitToUser(toUserId, 'notifications:pending', notifications);
     }
 

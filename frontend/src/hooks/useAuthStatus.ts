@@ -61,7 +61,7 @@ export function useAuthStatus(): AuthStatus {
         } finally {
             setLoading(false);
         }
-    }, [logout, token, user]);
+    }, [logout]);
 
     useEffect(() => {
         fetchUser();

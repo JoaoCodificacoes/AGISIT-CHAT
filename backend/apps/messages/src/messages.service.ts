@@ -13,6 +13,7 @@ import {firstValueFrom} from 'rxjs';
 import {PrismaService} from './prisma/prisma.service';
 import {CreateMessageDto} from "./dto/create-message.dto";
 import {ListMessagesDto} from "./dto/list-messages.dto";
+import {RedisPendingNotificationsRepository} from "@common/redis/redis.redisPendingNotificationsRepository";
 
 @Injectable()
 export class MessagesService implements OnModuleInit {
@@ -21,6 +22,7 @@ export class MessagesService implements OnModuleInit {
 
     constructor(
         private prisma: PrismaService,
+        private readonly redisPendingNotificationsRepository: RedisPendingNotificationsRepository,
         @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
         private readonly metrics: MessagesMetricsService,
     ) { }
@@ -69,6 +71,13 @@ export class MessagesService implements OnModuleInit {
         const stopTimer = this.metrics.sendMessageDurationSeconds.startTimer({ status: 'failure' });
         const {userId, contactId, groupId, content} = data;
 
+        if (contactId && groupId) {
+            throw new RpcException({
+                message: 'Message cannot belong to both a contact and a group.',
+                statusCode: HttpStatus.FORBIDDEN,
+            });
+        }
+
         if (contactId) await this.validateContact(userId, contactId);
         if (groupId) await this.validateGroupMembership(userId, groupId);
 
@@ -77,11 +86,30 @@ export class MessagesService implements OnModuleInit {
             select: {id: true, senderId: true, contactId: true, groupId: true, content: true, createdAt: true},
         });
 
-            await this.publishToRedis('messages:new', msg);
+        await this.publishToRedis('messages:new', msg);
 
-            this.metrics.recordSendMessage('success');
-            stopTimer({ status: 'success' });
-            return msg;
+        let recipientIdsData;
+
+        if (groupId) {
+            recipientIdsData = await firstValueFrom(
+                this.redisService.send({ cmd: 'groups:get_membership_list' }, { groupId })
+            );
+        } else if (contactId) {
+            recipientIdsData = await firstValueFrom(
+                this.redisService.send({ cmd: 'contacts:list_contacts' }, { contactId })
+            );
+        }
+
+        // groups:get_membership_list result: [{"userId":1},{"userId":2}]
+        const recipientIdsList = recipientIdsData.filter((value: {userId: number}) => value.userId !== userId);
+
+        for (const x of recipientIdsList) {
+            this.redisPendingNotificationsRepository.incrementMessageNotification(x.userId, contactId, groupId);
+        }
+
+        this.metrics.recordSendMessage('success');
+        stopTimer({ status: 'success' });
+        return msg;
     }
 
 

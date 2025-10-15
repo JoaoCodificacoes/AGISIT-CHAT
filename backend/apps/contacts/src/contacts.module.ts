@@ -5,6 +5,8 @@ import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {CONFIG} from "./config";
 import {ContactsMetricsService} from "./contacts.metrics.service";
+import {RedisPendingNotificationsRepository} from "@common/redis/redis.redisPendingNotificationsRepository";
+import {RedisUsersOnlineRepository} from "@common/redis/redis.redisUsersOnlineRepository";
 
 const clients = ClientsModule.register([
     {
@@ -22,7 +24,7 @@ const clients = ClientsModule.register([
 @Module({
     imports: [clients],
     controllers: [ContactsController],
-    providers: [ContactsService, PrismaService, ContactsMetricsService],
+    providers: [ContactsService, PrismaService, ContactsMetricsService, RedisUsersOnlineRepository, RedisPendingNotificationsRepository],
     exports: [ContactsMetricsService],
 })
 export class ContactsModule {}

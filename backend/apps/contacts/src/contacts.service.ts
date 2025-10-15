@@ -14,6 +14,7 @@ import { UserDto } from "@common/dtos/user.dto";
 import { createClient, RedisClientType } from "redis";
 import { CONFIG } from "./config";
 import {ContactsMetricsService} from "./contacts.metrics.service";
+import {RedisPendingNotificationsRepository} from "@common/redis/redis.redisPendingNotificationsRepository";
 
 
 @Injectable()
@@ -24,7 +25,8 @@ export class ContactsService implements OnModuleInit {
     constructor(
         private prisma: PrismaService,
         @Inject('REDIS_SERVICE') private readonly redisService: any,
-        private readonly metrics: ContactsMetricsService
+        private readonly metrics: ContactsMetricsService,
+        private readonly redisPendingNotificationsRepository: RedisPendingNotificationsRepository,
 ) { }
 
     async onModuleInit() {
@@ -211,6 +213,8 @@ export class ContactsService implements OnModuleInit {
             newContactForSender: newContactForSender,
             senderUserId: user.id
         });
+
+        await this.redisPendingNotificationsRepository.addContactNotification(targetUser.id, contactID);
 
         this.metrics.recordAddContact('success');
         stopAddContactTimer({status: 'success'});

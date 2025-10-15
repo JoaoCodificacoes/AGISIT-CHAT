@@ -1,15 +1,29 @@
-// app/components/SiteHeader.tsx
 'use client';
 
 import Link from "next/link";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
+import { useNotifications } from "@/hooks/useNotifications";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {NotificationPopup} from "@/components/NotificationsPopup";
+import {useEffect} from "react";
+import {SocketProvider, useSocket} from "@/components/SocketProvider";
 
-export function SiteHeader() {
-
+function SiteHeaderContent() {
     const { isAuthenticated, logout } = useAuthStatus();
+    const socket = useSocket();
+    const { notifications, clearNotifications, readNotifications, askNotifications} = useNotifications(socket, isAuthenticated);
+
+    useEffect(() => {
+        if (!isAuthenticated) {
+            clearNotifications();
+        }
+        else if (socket) {
+            askNotifications();
+        }
+    }, [isAuthenticated, socket]);
+
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -27,6 +41,7 @@ export function SiteHeader() {
                                 <Button variant="ghost" asChild>
                                     <Link href="/protected">Dashboard</Link>
                                 </Button>
+                                <NotificationPopup notifications={notifications} readNotifications={readNotifications} />
                                 <Button variant="outline" onClick={logout}>
                                     Sign Out
                                 </Button>
@@ -45,5 +60,16 @@ export function SiteHeader() {
                 </div>
             </div>
         </header>
+    );
+}
+
+// Wrapper que injeta o SocketProvider no Header
+export function SiteHeader() {
+    const { token } = useAuthStatus();
+
+    return (
+        <SocketProvider token={token}>
+            <SiteHeaderContent />
+        </SocketProvider>
     );
 }
