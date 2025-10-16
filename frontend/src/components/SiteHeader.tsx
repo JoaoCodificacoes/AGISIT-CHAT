@@ -8,20 +8,18 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {NotificationPopup} from "@/components/NotificationsPopup";
 import {useEffect} from "react";
-import {SocketProvider, useSocket} from "@/components/SocketProvider";
+import {useSocket} from "@/components/SocketProvider";
 
-function SiteHeaderContent() {
+export function SiteHeader() {
     const { isAuthenticated, logout } = useAuthStatus();
     const socket = useSocket();
-    const { notifications, clearNotifications, readNotifications, askNotifications} = useNotifications(socket, isAuthenticated);
+    const { notifications, clearNotifications, readNotifications, askNotifications} = useNotifications();
 
     useEffect(() => {
         if (!isAuthenticated) {
             clearNotifications();
         }
-        else if (socket) {
-            askNotifications();
-        }
+        //else if (socket) { askNotifications(); }
     }, [isAuthenticated, socket]);
 
 
@@ -60,16 +58,5 @@ function SiteHeaderContent() {
                 </div>
             </div>
         </header>
-    );
-}
-
-// Wrapper que injeta o SocketProvider no Header
-export function SiteHeader() {
-    const { token } = useAuthStatus();
-
-    return (
-        <SocketProvider token={token}>
-            <SiteHeaderContent />
-        </SocketProvider>
     );
 }

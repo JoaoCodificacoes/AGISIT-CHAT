@@ -1,6 +1,9 @@
+"use client";
+
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { LoadingComponent } from "./LoadingComponent";
+import { usePathname } from 'next/navigation';
 
 const SocketContext = createContext<Socket | null>(null);
 
@@ -39,7 +42,7 @@ export const SocketProvider = ({ token, children }: { token: string | null; chil
             socketInstance.disconnect();
             socketRef.current = null;
         };
-    }, [token]);
+    }, [token, ]);
 
     const socketValue = connected ? socketRef.current : null;
 

@@ -13,37 +13,30 @@ interface UseNotificationReturn {
     askNotifications: () => void;
 }
 
-export function useNotifications(socket: Socket | null , isAuthenticated: boolean): UseNotificationReturn {
-
+export function useNotifications(): UseNotificationReturn {
+    const socket = useSocket();
+    const { isAuthenticated } = useAuthStatus();
     const [notifications, setNotifications] = useState<string[]>([]);
 
     const readNotifications = useCallback(() => {
         if (!socket) return;
-        console.log("[NOTIFICATIONS] Marking notifications as read");
         socket.emit('notifications:read');
     }, [socket]);
 
     const clearNotifications = useCallback(() => {
         if (!isAuthenticated) {
-            console.log("[NOTIFICATIONS] CLEAR NOTIFICATIONS");
             setNotifications([]);
         }
     }, [isAuthenticated]);
 
     const askNotifications = useCallback(() => {
         if (!socket) return;
-        console.log("[NOTIFICATIONS] Asking for notifications");
         socket.emit('notifications:ask');
     }, [socket]);
 
     useEffect(() => {
-        console.log(`[NOTIFICATIONS]:`, notifications);
-    }, [notifications]);
-
-    useEffect(() => {
         if (!socket) return;
         const handlePendingNotifications = (newNotifications: string[]) => {
-            console.log("[NOTIFICATIONS:handlePendingNotifications]", newNotifications);
             setNotifications(newNotifications);
         };
         socket.on("notifications:pending", handlePendingNotifications);

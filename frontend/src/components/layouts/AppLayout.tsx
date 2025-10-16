@@ -2,8 +2,10 @@
 
 import React from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SocketProvider } from "@/components/SocketProvider";
+import { useAuthStatus } from "@/hooks/useAuthStatus";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayoutContent({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex flex-col min-h-screen">
             <SiteHeader />
@@ -22,3 +24,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
     );
 }
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+    const { token } = useAuthStatus();
+
+    if (!token) {
+        // Token ainda não existe → renderiza layout sem socket
+        return <AppLayoutContent>{children}</AppLayoutContent>;
+    }
+
+    // Só cria SocketProvider quando há token
+    return (
+        <SocketProvider key={token} token={token}>
+            <AppLayoutContent>{children}</AppLayoutContent>
+        </SocketProvider>
+    );
+}
+
