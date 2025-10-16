@@ -9,6 +9,7 @@ const SocketContext = createContext<Socket | null>(null);
 
 export const SocketProvider = ({ token, children }: { token: string | null; children: React.ReactNode }) => {
     const socketRef = useRef<Socket | null>(null);
+    const socketOutputRef = useRef<Socket | null>(null);
     const [connected, setConnected] = useState(false);
 
     useEffect(() => {
@@ -25,29 +26,31 @@ export const SocketProvider = ({ token, children }: { token: string | null; chil
 
         socketInstance.on("connect", () => {
             console.log("Socket connected");
+            socketOutputRef.current = socketRef.current;
             setConnected(true);
         });
 
         socketInstance.on("disconnect", () => {
             console.log("Socket disconnected");
+            socketOutputRef.current = null;
             setConnected(false);
         });
 
         socketInstance.on("connect_error", (err) => {
             console.error(`Connection failed: ${err.message}`);
+            socketOutputRef.current = null;
             setConnected(false);
         });
 
         return () => {
             socketInstance.disconnect();
             socketRef.current = null;
+            socketOutputRef.current = null;
         };
-    }, [token, ]);
-
-    const socketValue = connected ? socketRef.current : null;
+    }, [token]);
 
     return (
-        <SocketContext.Provider value={socketValue}>
+        <SocketContext.Provider value={socketOutputRef.current}>
             {children}
         </SocketContext.Provider>
     );

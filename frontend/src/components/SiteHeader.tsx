@@ -2,26 +2,13 @@
 
 import Link from "next/link";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
-import { useNotifications } from "@/hooks/useNotifications";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {NotificationPopup} from "@/components/NotificationsPopup";
-import {useEffect} from "react";
-import {useSocket} from "@/components/SocketProvider";
 
 export function SiteHeader() {
     const { isAuthenticated, logout } = useAuthStatus();
-    const socket = useSocket();
-    const { notifications, clearNotifications, readNotifications, askNotifications} = useNotifications();
-
-    useEffect(() => {
-        if (!isAuthenticated) {
-            clearNotifications();
-        }
-        //else if (socket) { askNotifications(); }
-    }, [isAuthenticated, socket]);
-
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -39,7 +26,7 @@ export function SiteHeader() {
                                 <Button variant="ghost" asChild>
                                     <Link href="/protected">Dashboard</Link>
                                 </Button>
-                                <NotificationPopup notifications={notifications} readNotifications={readNotifications} />
+                                <NotificationPopup />
                                 <Button variant="outline" onClick={logout}>
                                     Sign Out
                                 </Button>

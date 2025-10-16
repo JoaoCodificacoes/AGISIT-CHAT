@@ -4,6 +4,7 @@ import React from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SocketProvider } from "@/components/SocketProvider";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
+import {LoadingComponent} from "@/components/LoadingComponent";
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
     return (
@@ -26,14 +27,10 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-    const { token } = useAuthStatus();
-
-    if (!token) {
-        return <AppLayoutContent>{children}</AppLayoutContent>;
-    }
+    const { token, isAuthenticated, user } = useAuthStatus();
 
     return (
-        <SocketProvider key={token} token={token}>
+        <SocketProvider key={user?.id} token={token}>
             <AppLayoutContent>{children}</AppLayoutContent>
         </SocketProvider>
     );

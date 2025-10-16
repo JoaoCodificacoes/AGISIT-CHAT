@@ -50,7 +50,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
             await this.usersOnlineRepository.addUserSocket(userId, client.id);
             this.logger.log(`[CONNECTION] User ID: ${userId}; Socket ID: ${client.id}; Total Sockets: ${await this.usersOnlineRepository.getUserSocketCount(userId)}`);
 
-            await this.emitPendingNotificationsToUser(userId);
+            await this.emitPendingNotificationsToUser(userId); // TODO consider removing this to only handleExample with 'notifications:ask' event
 
             // TODO needs to update users list in contacts, careful with amount of sockets
 

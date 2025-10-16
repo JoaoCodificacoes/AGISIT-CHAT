@@ -3,15 +3,25 @@
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import {useNotifications} from "@/hooks/useNotifications";
 import {useEffect} from "react";
+import {useAuthStatus} from "@/hooks/useAuthStatus";
+import {useSocket} from "@/components/SocketProvider";
 
-export function NotificationPopup({
-                                      notifications,
-                                      readNotifications,
-                                  }: {
-    notifications: string[];
-    readNotifications: () => void;
-}) {
+export function NotificationPopup(){
+    const {isAuthenticated, loading: authLoading} = useAuthStatus();
+    const socket = useSocket();
+    const { notifications, clearNotifications, readNotifications, askNotifications, loading: notificationsLoading} = useNotifications();
+
+    useEffect(() => {
+        if (authLoading || notificationsLoading) return;
+        if (!isAuthenticated) {
+            clearNotifications();
+        }
+        else if (socket && notifications.length <= 0) {
+            askNotifications();
+        }
+    }, [isAuthenticated, socket, authLoading, notificationsLoading]);
 
     return (
         <Popover onOpenChange={(open) => open && readNotifications()}>
