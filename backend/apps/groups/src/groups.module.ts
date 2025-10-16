@@ -4,6 +4,7 @@ import { GroupsController } from './groups.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {CONFIG} from "./config";
+import {GroupsMetricsService} from "./groups.metrics.service";
 import {RedisUsersOnlineRepository} from "@common/redis/redis.redisUsersOnlineRepository";
 import {RedisPendingNotificationsRepository} from "@common/redis/redis.redisPendingNotificationsRepository";
 
@@ -22,7 +23,8 @@ const clients = ClientsModule.register([
 
 @Module({
     imports: [clients],
-    providers: [GroupsService, PrismaService, RedisUsersOnlineRepository, RedisPendingNotificationsRepository],
+    providers: [GroupsService, PrismaService, GroupsMetricsService, RedisUsersOnlineRepository, RedisPendingNotificationsRepository],
     controllers: [GroupsController],
+    exports: [GroupsMetricsService],
 })
 export class GroupsModule {}

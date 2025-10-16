@@ -74,18 +74,6 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
         }
     }
 
-    /*
-    @UseGuards(WsJwtGuard)
-    @SubscribeMessage('userLogin') // Received tag must be the same as in the frontend
-    handleExample(
-        @ConnectedSocket() client: Socket,
-    ) {
-        const userId = (client as any).user.sub;
-
-        // ...
-
-    }
-    */
 
     @UseGuards(WsJwtGuard)
     @SubscribeMessage('notifications:read')
@@ -157,6 +145,10 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
     private emitToAll(tag: string, data: any) {
         this.logger.log(`[EMITTING_TO_ALL] Tag ${tag}, Data ${JSON.stringify(data)}`);
         this.server.emit(tag, data);
+    }
+
+    async emitContactRemovedToUser(userId: number, contactId: number) {
+        await this.emitToUser(userId, 'contacts:removed', contactId);
     }
 
 }

@@ -81,6 +81,14 @@ export class RedisBridge implements OnModuleInit {
             });
         });
 
+        await this.redisClient.subscribe("contacts:remove", (removeJson) => {
+            const data = JSON.parse(removeJson);
+            this.logger.log(`[REDIS] Subscriber received contact removal: ${JSON.stringify(data)}`);
+
+            this.socketServer.emitContactRemovedToUser(data.userId1, data.contactId);
+            this.socketServer.emitContactRemovedToUser(data.userId2, data.contactId);
+        });
+
     }
 
     private getContactFromId(contactId: number) {

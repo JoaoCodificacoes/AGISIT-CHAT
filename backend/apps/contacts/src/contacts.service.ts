@@ -225,26 +225,63 @@ export class ContactsService implements OnModuleInit {
 
     async remove(userId: number, contactId: number) {
         const stopRemoveContactTimer = this.metrics.removeContactDurationSeconds.startTimer({ status: 'failure' });
+        this.logger.log(`User ${userId} attempting to Remove contact ${contactId}`);
+
+
         const contact = await this.prisma.contact.findUnique({
             where: { id: contactId },
-            select: { id: true, userAId: true, userBId: true },
         });
 
-        if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
-            this.logger.warn(`Remove contact failed: ID ${contactId} not found or not owned by ${userId}.`);
+        if (!contact) {
+            this.logger.warn(`Remove contact failed: Contact ID ${contactId} not found.`);
             this.metrics.recordRemoveContact('not_found_or_unauthorized');
             stopRemoveContactTimer();
             throw new RpcException({
-                message: 'Contact not found or not owned by the user',
+                message: 'Contact not found',
                 statusCode: HttpStatus.NOT_FOUND,
             });
         }
 
-        await this.prisma.contact.delete({ where: { id: contactId } });
+
+        if (contact.userAId !== userId && contact.userBId !== userId) {
+            this.logger.error(`Remove contact failed: User ${userId} does not own contact ${contactId}.`);
+            this.metrics.recordRemoveContact('not_found_or_unauthorized');
+            stopRemoveContactTimer();
+            throw new RpcException({
+                message: 'You do not have permission to Remove this contact',
+                statusCode: HttpStatus.FORBIDDEN,
+            });
+        }
+
+        try {
+            await this.prisma.contact.delete({
+                where: { id: contactId },
+            });
+        } catch (e: any) {
+            this.logger.error(`Unhandled database error during remove contact for contact ID ${contactId}:`, e);
+            this.metrics.recordRemoveContact('not_found_or_unauthorized');
+            stopRemoveContactTimer();
+            throw new RpcException({
+                message: e.message || 'Database operation failed',
+                statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+            });
+        }
+
+        const otherUserId = contact.userAId === userId ? contact.userBId : contact.userAId;
+
+        await this.publishToRedis('contacts:remove', {
+            contactId: contactId,
+            userId1: userId,
+            userId2: otherUserId,
+        });
+
         this.metrics.recordRemoveContact('success');
         stopRemoveContactTimer({ status: 'success' });
 
-        return { message: 'Contact deleted successfully' };
+        this.logger.log(`Successfully removed contact ${contactId} between users ${contact.userAId} and ${contact.userBId}`);
+
+
+        return { success: true, removedContactId: contactId };
     }
 
     async findById(id: number) {

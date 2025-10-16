@@ -106,6 +106,8 @@ services:
     build:
       context: ./backend
       dockerfile: ./apps/groups/Dockerfile
+    ports:
+      - "4005:4000"
     env_file:
       - ./.env
     environment:
@@ -241,6 +243,23 @@ services:
         condition: service_started
       redis:
         condition: service_healthy
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3100:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+
 
 volumes:
   db_users_data:
@@ -248,5 +267,7 @@ volumes:
   db_contacts_data:
   db_groups_data:
   redis_data:
+  grafana_data:
+
 
 

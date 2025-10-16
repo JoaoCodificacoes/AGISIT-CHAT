@@ -338,9 +338,10 @@ data:
   DATABASE_URL_USERS: "postgresql://users:users@db-users-service:5432/users?schema=public"
   DATABASE_URL_CONTACTS: "postgresql://contacts:contacts@db-contacts-service:5432/contacts?schema=public"
   DATABASE_URL_MESSAGES: "postgresql://messages:messages@db-messages-service:5432/messages?schema=public"
+  DATABASE_URL_GROUPS: "postgresql://groups:groups@db-groups-service:5432/groups?schema=public"
   METRICS_PORT: "4000" # 3 horas perdidas por nao ter metido isto
 
-  DATABASE_URL_GROUPS: "postgresql://groups:groups@db-groups:5432/groups?schema=public"
+
 
 
 ---
@@ -716,7 +717,7 @@ spec:
             - containerPort: 3000
           env:
             - name: NEXT_PUBLIC_API_BASE
-              value: "http://agisit-28.duckdns.org:32190/api"
+              value: "http://agisit-g28.duckdns.org:31700/api"
 ---
 apiVersion: v1
 kind: Service
@@ -743,6 +744,9 @@ metadata:
     nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS, PATCH"
     nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization"
     nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
     redeploy-timestamp: "2"
 spec:
   ingressClassName: nginx
@@ -765,6 +769,13 @@ spec:
                 port:
                   number: 3001
 
+          - path: /socket.io
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway-service # Send WebSocket traffic to the gateway
+                port:
+                  number: 3001
 ---
 
 apiVersion: v1
@@ -792,7 +803,12 @@ data:
       - job_name: 'auth'
         static_configs:
           - targets: ['auth-service:4000']
-
+            
+      - job_name: 'groups'
+        static_configs:
+          - targets: ['groups-service:4000']      
+      
+            
 
 ---
 
@@ -841,3 +857,126 @@ spec:
       port: 9090
       targetPort: 9090
   type: NodePort
+
+
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000
+      nodePort: 30300
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-config
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    deleteDatasources:
+      - name: Prometheus
+        orgId: 1
+
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-service:9090
+        isDefault: true
+
+
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'default'
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 5
+        options:
+          path: /etc/grafana/provisioning/dashboards-configmap
+
+
+
+
+
+---
+# === PVC: Grafana persistent data ===
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+
+---
+# === DEPLOYMENT: Grafana ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: admin
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+          volumeMounts:
+            # Mount specific provisioning files into their expected subdirectories to avoid shadowing the root provisioning dir
+            - name: grafana-config
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+            - name: grafana-config
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+
+            # Dashboards ConfigMap (read-only, provisioned automatically)
+            - name: grafana-dashboards
+              mountPath: /etc/grafana/provisioning/dashboards-configmap
+
+            # Persistent storage for user-created dashboards and Grafana DB
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: grafana-config
+          configMap:
+            name: grafana-config
+        - name: grafana-dashboards
+          configMap:
+            name: grafana-dashboards
+        - name: grafana-storage
+          persistentVolumeClaim:
+            claimName: grafana-storage
+
+
