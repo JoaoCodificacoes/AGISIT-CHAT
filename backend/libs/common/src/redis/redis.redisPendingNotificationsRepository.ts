@@ -1,9 +1,12 @@
-import {Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
+import {Inject, Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
 import Redis from 'ioredis';
 import {createClient, RedisClientType} from "redis";
 import {DEFAULTS} from "../config";
 import {RedisClient} from "ioredis/built/connectors/SentinelConnector/types";
 import {RedisUsersOnlineRepository} from "./redis.redisUsersOnlineRepository";
+import {ClientProxy} from "@nestjs/microservices";
+import {firstValueFrom} from "rxjs";
+import {use} from "passport";
 
 interface MessagesInsideRedis {
     contacts: Record<number, number>;
@@ -18,6 +21,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     private redis: Redis;
 
     constructor(
+        @Inject('REDIS_SERVICE') private readonly redisService: ClientProxy,
         private readonly redisUsersOnlineRepository: RedisUsersOnlineRepository,
     ) {
         this.redis = new Redis(DEFAULTS.REDIS_URL);
@@ -38,6 +42,32 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
             keys.push(...found);
         } while (cursor !== '0');
         return keys;
+    }
+
+    /**
+     * Comunication using Redis Service:
+     */
+
+    private async obtainGroupName(groupId: number): Promise<string> {
+        const result = await firstValueFrom(
+            this.redisService.send({ cmd: 'groups:get_group_name' }, { groupId: groupId })
+        );
+        if (!result) { // Old group
+            this.logger.warn(`[obtainGroupName] Failed to obtain group name for groupId: ${groupId}, result: ${JSON.stringify(result)}`);
+            return 'Old Group';
+        }
+        return result;
+    }
+
+    private async obtainContactEmail(contactId: number, userId: number): Promise<string> {
+        const result = await firstValueFrom(
+            this.redisService.send({ cmd: 'contacts:get_contact_other_email' }, { contactId: contactId, userId: userId })
+        );
+        if (!result) { // Old contact
+            this.logger.warn(`[obtainContactEmail] Failed to obtain contact email for contactId: ${contactId}, result: ${JSON.stringify(result)}`);
+            return 'Old Contact';
+        }
+        return result;
     }
 
     /**
@@ -103,37 +133,38 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
      * Formating Notifications:
      */
 
-    private formatMessagePendingNotification(
+    private async formatMessagePendingNotification(
         count: number,
+        userId: number,
         contactId: number | null | undefined,
         groupId: number | null | undefined
-    ): string {
+    ): Promise<string> {
 
         if (groupId && contactId || (!groupId && !contactId)) {
             this.logger.error(`Error while formatting message notification: contactId = ${contactId}, groupId = ${groupId}`);
         }
 
-        const contactEmail = contactId ? `TODO get this email` : null; // TODO complete formatting
-        const groupName = groupId ? `TODO get this group name` : null; // TODO complete formatting
+        const contactEmail = contactId ? await this.obtainContactEmail(contactId, userId) : null;
+        const groupName = groupId ? await this.obtainGroupName(groupId) : null;
 
         return `You have received ${count} new message${count > 1 ? 's' : ''} from ${contactEmail || groupName}`;
     }
 
-    private formatMessageContactPendingNotification(count: number, contactId: number): string {
-        return this.formatMessagePendingNotification(count, contactId, null);
+    private async formatMessageContactPendingNotification(count: number, userId: number, contactId: number): Promise<string> {
+        return await this.formatMessagePendingNotification(count, userId, contactId, null);
     }
 
-    private formatMessageGroupPendingNotification(count: number, groupId: number): string {
-        return this.formatMessagePendingNotification(count, null, groupId);
+    private async formatMessageGroupPendingNotification(count: number, userId: number, groupId: number): Promise<string> {
+        return await this.formatMessagePendingNotification(count, userId, null, groupId);
     }
 
-    private formatContactPendingNotification(contactId: number): string {
-        const contactEmail = `TODO get this email`; // TODO complete formatting
+    private async formatContactPendingNotification(contactId: number, userId: number): Promise<string> {
+        const contactEmail = await this.obtainContactEmail(contactId, userId);
         return `You have a new contact request from ${contactEmail}`;
     }
 
-    private formatGroupPendingNotification(groupId: number): string {
-        const groupName = `TODO get this group name`; // TODO complete formatting
+    private async formatGroupPendingNotification(groupId: number): Promise<string> {
+        const groupName = await this.obtainGroupName(groupId);
         return `You have been added to the group ${groupName}`;
     }
 
@@ -183,10 +214,10 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
 
             if (key.includes(`_${this.contactNotificationsSecondPrefix}`)) {
                 const contactId = parseInt(targetIdStr);
-                !format ? contactsSet[contactId] = count : formattedList.push(this.formatMessageContactPendingNotification(count, contactId));
+                !format ? contactsSet[contactId] = count : formattedList.push(await this.formatMessageContactPendingNotification(count, userId, contactId));
             } else if (key.includes(`_${this.groupNotificationsSecondPrefix}`)) {
                 const groupId = parseInt(targetIdStr);
-                !format ? groupsSet[groupId] = count : formattedList.push(this.formatMessageGroupPendingNotification(count, groupId));
+                !format ? groupsSet[groupId] = count : formattedList.push(await this.formatMessageGroupPendingNotification(count, userId, groupId));
             }
         }
 
@@ -243,7 +274,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         if (!format) {
             return members.map(Number);
         }
-        return members.map(id => this.formatContactPendingNotification(Number(id)));
+        return await Promise.all(members.map(id => this.formatContactPendingNotification(Number(id), userId)));
     }
 
     async getContactNotifications(userId: number): Promise<number[]> {
@@ -292,7 +323,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         if (!format) {
             return members.map(Number);
         }
-        return members.map(id => this.formatGroupPendingNotification(Number(id)));
+        return Promise.all(members.map(id => this.formatGroupPendingNotification(Number(id))));
     }
 
     async getGroupNotifications(userId: number): Promise<number[]> {

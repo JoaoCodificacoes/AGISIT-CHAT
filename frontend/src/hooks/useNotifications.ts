@@ -27,6 +27,7 @@ export function useNotifications(): UseNotificationReturn {
         const stored = sessionStorage.getItem(STORAGE_KEY);
         return stored ? JSON.parse(stored) as string[] : [];
     };
+
     const setSessionNotifications = (notifications: string[], clearFlag: boolean) => {
         if (clearFlag && notifications.length <= 0) {
             sessionStorage.removeItem(STORAGE_KEY);
@@ -34,7 +35,11 @@ export function useNotifications(): UseNotificationReturn {
         }
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
     };
-    const hasSessionNotification = sessionStorage.getItem('notifications') !== null;
+
+    const hasSessionNotification = () => {
+        return sessionStorage.getItem(STORAGE_KEY) !== null;
+    }
+
     const setAllNotificationsTypes = (notifications: string[], clearFlag: boolean) => {
         setLoading(true);
         setNotifications(notifications);
@@ -54,7 +59,7 @@ export function useNotifications(): UseNotificationReturn {
     }, [logout]);
 
     const askNotifications = useCallback(() => {
-        if (!socket || hasSessionNotification) return;
+        if (!socket || hasSessionNotification()) return;
         console.log("ASK NOTIFICATIONS");
         socket.emit('notifications:ask');
     }, [socket]);

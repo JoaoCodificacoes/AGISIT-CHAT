@@ -69,4 +69,12 @@ export class GroupsController {
         this.logger.log(`groups:get_membership_list result: ${JSON.stringify(result)}`);
         return result;
     }
+
+    @MessagePattern({ cmd: 'groups:get_group_name' })
+    async getGroupName(@Payload() data: { groupId: number }) {
+        this.logger.log(`groups:get_group_name payload: ${JSON.stringify(data)}`);
+        const result = await this.groupsService.getGroupName(data.groupId);
+        this.logger.log(`groups:get_group_name result: ${JSON.stringify(result)}`);
+        return result;
+    }
 }

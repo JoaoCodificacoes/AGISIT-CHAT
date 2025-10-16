@@ -6,9 +6,24 @@ import { useAuthStatus } from "@/hooks/useAuthStatus";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {NotificationPopup} from "@/components/NotificationsPopup";
+import {useNotifications} from "@/hooks/useNotifications";
+import {useEffect} from "react";
+import {useSocket} from "@/components/SocketProvider";
 
 export function SiteHeader() {
-    const { isAuthenticated, logout } = useAuthStatus();
+    const { isAuthenticated, logout, loading: authLoading } = useAuthStatus();
+    const socket = useSocket();
+    const { notifications, clearNotifications, readNotifications, askNotifications, loading: notificationsLoading} = useNotifications();
+
+    useEffect(() => {
+        if (authLoading || notificationsLoading) return;
+        if (!isAuthenticated) {
+            clearNotifications();
+        }
+        else if (socket && notifications.length <= 0) {
+            askNotifications();
+        }
+    }, [isAuthenticated, socket, authLoading, notificationsLoading, clearNotifications, askNotifications]);
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -26,7 +41,7 @@ export function SiteHeader() {
                                 <Button variant="ghost" asChild>
                                     <Link href="/protected">Dashboard</Link>
                                 </Button>
-                                <NotificationPopup />
+                                <NotificationPopup notifications={notifications} readNotifications={readNotifications} />
                                 <Button variant="outline" onClick={logout}>
                                     Sign Out
                                 </Button>

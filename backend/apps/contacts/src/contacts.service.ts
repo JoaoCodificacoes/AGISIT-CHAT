@@ -300,6 +300,26 @@ export class ContactsService implements OnModuleInit {
         return resolvedIds;
     }
 
+    async getContactOtherEmail(contactId: number, userId: number): Promise<string> {
+        const contact = await this.prisma.contact.findUnique({
+            where: { id: contactId },
+            select: { userAId: true, userBId: true },
+        });
+        this.logger.debug(`contact: ${JSON.stringify(contact)}`);
+        if (!contact) {
+            throw new RpcException('Contact not found');
+        }
+
+        const targetUserId = contact.userAId === userId ? contact.userBId : contact.userAId;
+        const targetUser = await this.getUserByUserId(targetUserId);
+
+        if (!targetUser) {
+            throw new RpcException('User not found');
+        }
+
+        return targetUser.email;
+    }
+
 
     private async publishToRedis<T>(
         channel: string,

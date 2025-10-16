@@ -98,4 +98,10 @@ export class ContactsController {
             data.contactIds,
         );
     }
+
+    @MessagePattern({ cmd: 'contacts:get_contact_other_email' })
+    async getContactOtherEmail(@Payload() data: { contactId: number; userId: number }) {
+        this.logger.log(`Received get_contact_other_email for contactId: ${data.contactId}, userId: ${data.userId}`);
+        return await this.contactsService.getContactOtherEmail(data.contactId, data.userId);
+    }
 }

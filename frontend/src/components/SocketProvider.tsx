@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { LoadingComponent } from "./LoadingComponent";
-import { usePathname } from 'next/navigation';
 
 const SocketContext = createContext<Socket | null>(null);
 

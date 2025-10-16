@@ -8,20 +8,10 @@ import {useEffect} from "react";
 import {useAuthStatus} from "@/hooks/useAuthStatus";
 import {useSocket} from "@/components/SocketProvider";
 
-export function NotificationPopup(){
-    const {isAuthenticated, loading: authLoading} = useAuthStatus();
-    const socket = useSocket();
-    const { notifications, clearNotifications, readNotifications, askNotifications, loading: notificationsLoading} = useNotifications();
-
-    useEffect(() => {
-        if (authLoading || notificationsLoading) return;
-        if (!isAuthenticated) {
-            clearNotifications();
-        }
-        else if (socket && notifications.length <= 0) {
-            askNotifications();
-        }
-    }, [isAuthenticated, socket, authLoading, notificationsLoading]);
+export function NotificationPopup({ notifications, readNotifications }:{
+    notifications: string[];
+    readNotifications: () => void;
+}) {
 
     return (
         <Popover onOpenChange={(open) => open && readNotifications()}>
@@ -37,19 +27,6 @@ export function NotificationPopup(){
             </PopoverTrigger>
 
             <PopoverContent className="w-64">
-                <div className="flex justify-between items-center mb-2">
-                    <h4 className="font-semibold text-sm">Notificações</h4>
-                    {notifications.length > 0 && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={readNotifications}
-                        >
-                            Limpar
-                        </Button>
-                    )}
-                </div>
-
                 {notifications.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center">
                         Sem notificações.

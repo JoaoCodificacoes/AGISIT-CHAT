@@ -302,6 +302,22 @@ export class GroupsService implements OnModuleInit {
         return { success: true, addedUserIds: [], message: 'All specified users were already members.' };
     }
 
+    async getGroupName(groupId: number): Promise<string> {
+        this.logger.debug(`[getGroupNameById] Get group name of group with ID ${groupId}.`);
+        const group = await this.prisma.group.findUnique({
+            where: { id: groupId },
+            select: { name: true },
+        });
+        if (!group) {
+            this.logger.warn(`[getGroupNameById] Group not found for ID ${groupId}.`);
+            throw new RpcException({
+                message: 'Group not found.',
+                statusCode: HttpStatus.NOT_FOUND,
+            });
+        }
+        return group.name;
+    }
+
     private async publishToRedis<T>(
         channel: string,
         content: T
