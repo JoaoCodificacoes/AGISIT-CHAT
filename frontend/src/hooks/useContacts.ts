@@ -58,12 +58,11 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
 
         try {
             await contactsApi.remove(token, id);
-            // Refresh list after successful removal
-            await fetchContacts(); // TODO this is incorrect, don't fetch, remove directly from state
+            setContacts(prev => prev.filter(c => c.id !== id));
         } catch (err: any) {
             showToast(err.message || 'Error removing contact');
         }
-    }, [getToken, fetchContacts, showToast]);
+    }, [getToken, showToast]);
 
 
     useEffect(() => {
@@ -75,28 +74,24 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
     }, [isAuthenticated, fetchContacts]); // IMPORTANT: Depend on fetchContacts to run when needed
 
 
-    useEffect(() => { // TODO add toast
+    useEffect(() => {
         if (!socket) return;
 
-        socket.on("contacts:new", (contact) => {
-            setContacts((prev) => {
-                console.log("[useContacts] New contact received via WebSocket"); // TODO remove
-                if (prev.length <= 0) {
-                    return [contact];
-                }
-                const lastId = prev[prev.length - 1].id;
-                const lastTimestamp = new Date(prev[prev.length - 1].createdAt).getTime();
-                if (contact.id > lastId || (new Date(contact.createdAt).getTime() - lastTimestamp) > 5000) {
-                    return [contact, ...prev];
-                }
-                return prev;
-            });
-        });
-
-        return () => {
-            socket?.off("contacts:new");
+        const handlers = {
+            "contacts:new": (contact: Contact) => {
+                setContacts(prev => (prev.some(c => c.id === contact.id) ? prev : [contact, ...prev]));
+                showToast(`New contact added: ${contact.email}`);
+            },
+            "contacts:removed": (contactId: number) => {
+                setContacts(prev => prev.filter(c => c.id !== contactId));
+                showToast("A contact was removed.");
+            },
         };
-    }, [socket]);
+
+        Object.entries(handlers).forEach(([event, handler]) => socket.on(event, handler));
+        return () => Object.entries(handlers).forEach(([event, handler]) => socket.off(event, handler));
+    }, [socket, showToast]);
+
 
     return {
         contacts,

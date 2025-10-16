@@ -132,4 +132,8 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
         this.server.emit(tag, data);
     }
 
+    async emitContactRemovedToUser(userId: number, contactId: number) {
+        await this.emitToUser(userId, 'contacts:removed', contactId);
+    }
+
 }
