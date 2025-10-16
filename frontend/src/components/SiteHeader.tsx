@@ -7,13 +7,23 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {NotificationPopup} from "@/components/NotificationsPopup";
 import {useNotifications} from "@/hooks/useNotifications";
-import {useEffect} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {useSocket} from "@/components/SocketProvider";
 
 export function SiteHeader() {
     const { isAuthenticated, logout, loading: authLoading } = useAuthStatus();
     const socket = useSocket();
     const { notifications, clearNotifications, readNotifications, askNotifications, loading: notificationsLoading} = useNotifications();
+    const [hasOpenNotificationsPopup, setHasOpenNotificationsPopup] = useState<boolean>(false);
+
+    const openNotificationPopupAction = useCallback(() => {
+        readNotifications();
+        setHasOpenNotificationsPopup(true);
+    }, [readNotifications]);
+
+    useEffect(() => {
+        setHasOpenNotificationsPopup(false);
+    }, [logout]);
 
     useEffect(() => {
         if (authLoading || notificationsLoading) return;
@@ -41,7 +51,11 @@ export function SiteHeader() {
                                 <Button variant="ghost" asChild>
                                     <Link href="/protected">Dashboard</Link>
                                 </Button>
-                                <NotificationPopup notifications={notifications} readNotifications={readNotifications} />
+                                <NotificationPopup
+                                    notifications={notifications}
+                                    openAction={openNotificationPopupAction}
+                                    hasOpened={hasOpenNotificationsPopup}
+                                />
                                 <Button variant="outline" onClick={logout}>
                                     Sign Out
                                 </Button>

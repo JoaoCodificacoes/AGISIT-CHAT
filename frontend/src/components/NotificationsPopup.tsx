@@ -8,17 +8,18 @@ import {useEffect} from "react";
 import {useAuthStatus} from "@/hooks/useAuthStatus";
 import {useSocket} from "@/components/SocketProvider";
 
-export function NotificationPopup({ notifications, readNotifications }:{
+export function NotificationPopup({ notifications, openAction, hasOpened }:{
     notifications: string[];
-    readNotifications: () => void;
+    openAction: () => void;
+    hasOpened: boolean;
 }) {
 
     return (
-        <Popover onOpenChange={(open) => open && readNotifications()}>
+        <Popover onOpenChange={(open) => open && openAction()}>
             <PopoverTrigger asChild>
                 <Button variant="ghost" className="relative">
                     <Bell className="h-5 w-5" />
-                    {notifications.length > 0 && (
+                    {notifications.length > 0 && !hasOpened && (
                         <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full px-1">
                             {notifications.length}
                         </span>
