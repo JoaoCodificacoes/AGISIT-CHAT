@@ -29,11 +29,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const { token } = useAuthStatus();
 
     if (!token) {
-        // Token ainda não existe → renderiza layout sem socket
         return <AppLayoutContent>{children}</AppLayoutContent>;
     }
 
-    // Só cria SocketProvider quando há token
     return (
         <SocketProvider key={token} token={token}>
             <AppLayoutContent>{children}</AppLayoutContent>
