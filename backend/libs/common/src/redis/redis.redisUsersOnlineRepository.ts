@@ -99,4 +99,11 @@ export class RedisUsersOnlineRepository implements OnModuleDestroy {
         return count <= 0;
     }
 
+    async clearAll(): Promise<void> {
+        const keys = await this.scanKeys(this.getAllUsersPattern());
+        if (keys.length > 0) {
+            await this.redis.del(...keys);
+        }
+    }
+
 }

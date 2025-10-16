@@ -1,4 +1,4 @@
-import {Logger, OnModuleInit, UnauthorizedException, UseGuards} from '@nestjs/common';
+import {Logger, OnModuleDestroy, OnModuleInit, UnauthorizedException, UseGuards} from '@nestjs/common';
 import {
     WebSocketGateway,
     WebSocketServer,
@@ -22,7 +22,7 @@ import {RedisPendingNotificationsRepository} from '@common/redis/redis.redisPend
         credentials: true,
     },
 })
-export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
+export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
     @WebSocketServer()
     server!: Server; // This will be initialized by the framework
 
@@ -34,6 +34,9 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect {
         private readonly pendingNotificationsRepository: RedisPendingNotificationsRepository,
     ) {}
 
+    onModuleDestroy() {
+        this.usersOnlineRepository.clearAll();
+    }
 
     async handleConnection(client: Socket) {
         // Logic of WsJwtGuard here, because handleConnection doesn't support @UseGuards here
