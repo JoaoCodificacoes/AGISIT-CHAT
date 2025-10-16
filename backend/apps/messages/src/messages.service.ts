@@ -94,22 +94,18 @@ export class MessagesService implements OnModuleInit {
             recipientIdsData = await firstValueFrom(
                 this.redisService.send({ cmd: 'groups:get_membership_list' }, { groupId: groupId })
             );
-            this.logger.debug(`BBBBBBBBBBBBBBBBBBBBBBBBBB Recipient IDs: ${JSON.stringify(recipientIdsData)}`); // TODO remove now
         } else if (contactId) {
             const contact = await firstValueFrom(
                 this.redisService.send({ cmd: 'contacts:find_contact_by_id' }, { id: contactId })
             );
             // Format it like this for consistency with groups:get_membership_list result
             recipientIdsData = [{ userId: contact.userAId }, { userId: contact.userBId }];
-            this.logger.debug(`CCCCCCCCCCCCCCCCCCCCCCCCCC Recipient IDs: ${JSON.stringify(recipientIdsData)}`); // TODO remove now
         }
 
         // groups:get_membership_list result: [{"userId":1},{"userId":2}]
         const recipientIdsList = recipientIdsData.filter((value: {userId: number}) => value.userId !== userId);
 
-        this.logger.debug(`AAAAAAAAAAAAAAAAAAAAAAAAAAA Recipient IDs: ${JSON.stringify(recipientIdsList)}`); // TODO remove now
         for (const x of recipientIdsList) {
-            this.logger.debug(`Incrementing pending notifications for userId: ${x.userId}, contactId: ${contactId}, groupId: ${groupId}`); // TODO remove now
             this.redisPendingNotificationsRepository.incrementMessageNotification(x.userId, contactId, groupId);
         }
 

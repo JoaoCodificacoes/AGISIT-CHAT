@@ -80,7 +80,6 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
 
         socket.on("contacts:new", (contact) => {
             setContacts((prev) => {
-                console.log("[useContacts] New contact received via WebSocket"); // TODO remove
                 if (prev.length <= 0) {
                     return [contact];
                 }
