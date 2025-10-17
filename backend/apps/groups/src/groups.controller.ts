@@ -128,8 +128,17 @@ export class GroupsController {
     @MessagePattern({ cmd: 'groups:get_group_name' })
     async getGroupName(@Payload() data: { groupId: number }) {
         this.logger.log(`groups:get_group_name payload: ${JSON.stringify(data)}`);
-        const result = await this.groupsService.getGroupName(data.groupId);
-        this.logger.log(`groups:get_group_name result: ${JSON.stringify(result)}`);
-        return result;
+        const stopTimer = (this.metrics as any).rpcRequestDuration?.startTimer({ cmd: 'groups:get_group_name' });
+
+        try {
+            const result = await this.groupsService.getGroupName(data.groupId);
+            this.logger.log(`groups:get_group_name result: ${JSON.stringify(result)}`);
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        } catch (e) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw e;
+        }
+
     }
 }

@@ -251,6 +251,7 @@ export class GroupsService implements OnModuleInit {
                 const addedUserIds = usersToAdd.map(u => u.id);
                 await this._publishToRedis('groups:members_added', { groupId, userIds: addedUserIds });
             }
+
             stopTimer({ status: 'success' });
             return { success: true, addedCount: count };
         } catch (e) {
@@ -271,19 +272,26 @@ export class GroupsService implements OnModuleInit {
     }
 
     async getGroupName(groupId: number): Promise<string> {
+        const stopTimer = this.metrics.getGroupNameDurationSeconds.startTimer();
+        this.metrics.getGroupNameAttemptsTotal.inc();
         this.logger.debug(`[getGroupNameById] Get group name of group with ID ${groupId}.`);
+
         const group = await this.prisma.group.findUnique({
             where: { id: groupId },
             select: { name: true },
         });
+
         if (!group) {
             this.logger.warn(`[getGroupNameById] Group not found for ID ${groupId}.`);
+            stopTimer({ status: 'failure' });
             throw new RpcException({
                 message: 'Group not found.',
                 statusCode: HttpStatus.NOT_FOUND,
             });
         }
-        return group.name;
+
+        stopTimer({ status: 'success' });
+        return group.name; // TODO probably put in { name: group.name} format, would need adaptations in redispendingnotificationsrepository string format (obtain methods)
     }
 
     private async _getUsersByIdsBatch(userIds: number[]): Promise<UserDto[]> {
