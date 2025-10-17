@@ -34,11 +34,14 @@ export class MessagesService implements OnModuleInit {
     }
 
     private async validateContact(userId: number, contactId: number) {
+        const stopTimer = this.metrics.validateContactDurationSeconds.startTimer({ status: 'failure' });
+
         const contact = await firstValueFrom(
             this.redisService.send({cmd: 'contacts:find_contact_by_id'}, {id: contactId})
         );
 
         if (!contact || (contact.userAId !== userId && contact.userBId !== userId)) {
+            stopTimer();
             this.metrics.recordValidateContact('failure');
             throw new RpcException({
                 message: 'Contact not found or does not belong to the user.',
@@ -46,23 +49,30 @@ export class MessagesService implements OnModuleInit {
             });
         }
 
-            this.metrics.recordValidateContact('success');
-            return contact;
+        stopTimer({ status: 'success' });
+        this.metrics.recordValidateContact('success');
+        return contact;
 
     }
 
     private async validateGroupMembership(userId: number, groupId: number) {
+        const stopTimer = this.metrics.validateGroupMembershipDurationSeconds.startTimer({ status: 'failure' });
+
         const membership = await firstValueFrom(
             this.redisService.send({cmd: 'groups:get_membership'}, {groupId, userId})
         ).catch(() => null);
 
         if (!membership) {
+            stopTimer();
+            this.metrics.recordValidateGroupMembership('failure');
             throw new RpcException({
                 message: 'User is not a member of this group.',
                 statusCode: HttpStatus.FORBIDDEN,
             });
         }
 
+        stopTimer({ status: 'success' });
+        this.metrics.recordValidateGroupMembership('success');
         return membership;
     }
 
@@ -72,6 +82,8 @@ export class MessagesService implements OnModuleInit {
         const {userId, contactId, groupId, content} = data;
 
         if (contactId && groupId) {
+            stopTimer();
+            this.metrics.recordSendMessage('failure');
             throw new RpcException({
                 message: 'Message cannot belong to both a contact and a group.',
                 statusCode: HttpStatus.FORBIDDEN,
@@ -122,8 +134,8 @@ export class MessagesService implements OnModuleInit {
         if (contactId) await this.validateContact(userId, contactId);
         if (groupId) await this.validateGroupMembership(userId, groupId);
 
-        this.metrics.recordListMessages('success');
         stopTimer({ status: 'success' });
+        this.metrics.recordListMessages('success');
 
         return this.prisma.message.findMany({
             where: {
@@ -133,7 +145,6 @@ export class MessagesService implements OnModuleInit {
             orderBy: {createdAt: 'asc'},
         });
     }
-
 
     private async publishToRedis<T>(channel: string, content: T) {
         if (this.redisClient && this.redisClient.publish) {
