@@ -4,6 +4,17 @@ import { PrismaService } from './prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { UsersMetricsService } from './users.metrics.service';
 
+export class EmailAlreadyRegisteredException extends RpcException {
+    constructor() {
+        super({
+            message: 'Email already registered',
+            code: 'email_already_registered',
+            statusCode: HttpStatus.CONFLICT,
+        });
+        Object.setPrototypeOf(this, EmailAlreadyRegisteredException.prototype);
+    }
+}
+
 @Injectable()
 export class UsersService {
     private readonly logger = new Logger(UsersService.name);
@@ -18,12 +29,7 @@ export class UsersService {
 
             if (existing) {
                 this.logger.warn(`User creation failed: Email already registered (${email})`);
-                this.metrics.recordCreateUser('email_conflict');
-                stopTimer();
-                throw new RpcException({
-                    message: 'Email already registered',
-                    statusCode: HttpStatus.CONFLICT
-                });
+                throw new EmailAlreadyRegisteredException();
             }
 
             const hash = await bcrypt.hash(password, 10);
@@ -38,10 +44,18 @@ export class UsersService {
             this.logger.log(`User created successfully with ID: ${newUser.id}`);
             return newUser;
         } catch (e) {
-            if (!(e instanceof RpcException)) {
-                this.metrics.recordCreateUser('failure');
+            if (e instanceof EmailAlreadyRegisteredException) {
+                this.metrics.recordCreateUser('email_conflict');
+                stopTimer({ status: 'email_conflict' });
+                throw new RpcException({
+                    message: 'Email already registered',
+                    statusCode: HttpStatus.CONFLICT
+                });
             }
-            stopTimer();
+            else {
+                this.metrics.recordCreateUser('failure');
+                stopTimer();
+            }
             throw e;
         }
     }
@@ -75,7 +89,6 @@ export class UsersService {
             throw e;
         }
     }
-
 
     async findManyByIds(ids: number[]) {
         if (!ids || ids.length === 0) {
