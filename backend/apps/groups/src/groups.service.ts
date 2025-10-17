@@ -41,7 +41,6 @@ export class GroupsService implements OnModuleInit {
 
     async createGroup(data: CreateGroupDto): Promise<Group> {
         const stopTimer = this.metrics.createGroupDurationSeconds.startTimer();
-        this.metrics.createGroupAttemptsTotal.inc();
 
         try {
             const { creatorId, name, memberIds } = data;
@@ -84,16 +83,17 @@ export class GroupsService implements OnModuleInit {
                 });
 
             stopTimer({ status: 'success' });
+            this.metrics.recordCreateGroup('success')
             return group;
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordCreateGroup('failure')
             throw e;
         }
     }
 
     async listGroups(userId: number): Promise<Group[]> {
         const stopTimer = this.metrics.listGroupsDurationSeconds.startTimer();
-        this.metrics.listGroupsAttemptsTotal.inc();
 
         try {
             this.logger.log(`[listGroups] Fetching groups for User ID: ${userId}.`);
@@ -104,16 +104,17 @@ export class GroupsService implements OnModuleInit {
             });
 
             stopTimer({ status: 'success' });
+            this.metrics.recordListGroups("success")
             return memberships.map((m) => m.group);
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordListGroups("failure")
             throw e;
         }
     }
 
     async getMembership(groupId: number, userId: number): Promise<GroupMember> {
         const stopTimer = this.metrics.getMembershipDurationSeconds.startTimer();
-        this.metrics.getMembershipAttemptsTotal.inc();
 
         try {
             this.logger.debug(`[getMembership] Checking membership for User ${userId} in Group ${groupId}.`);
@@ -128,16 +129,17 @@ export class GroupsService implements OnModuleInit {
                 });
             }
             stopTimer({ status: 'success' });
+            this.metrics.recordGetMembership('success')
             return membership;
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordGetMembership('failure')
             throw e;
         }
     }
 
     async getMembershipList(groupId: number): Promise<{ userId: number }[]> {
         const stopTimer = this.metrics.getMembershipListDurationSeconds.startTimer();
-        this.metrics.getMembershipListAttemptsTotal.inc();
 
         try {
             this.logger.log(`[getMembershipList] Fetching all members for Group ID ${groupId}.`);
@@ -154,9 +156,11 @@ export class GroupsService implements OnModuleInit {
             }
 
             stopTimer({ status: 'success' });
+            this.metrics.recordGetMembershipList('success')
             return members;
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordGetMembershipList('failure')
             throw e;
         }
     }
@@ -164,7 +168,6 @@ export class GroupsService implements OnModuleInit {
 
     async leaveGroup(groupId: number, userId: number) {
         const stopTimer = this.metrics.leaveGroupDurationSeconds.startTimer();
-        this.metrics.leaveGroupAttemptsTotal.inc();
 
         try {
             this.logger.log(`[leaveGroup] User ${userId} attempting to leave Group ${groupId}.`);
@@ -192,16 +195,17 @@ export class GroupsService implements OnModuleInit {
                 }
             });
             stopTimer({ status: 'success' });
+            this.metrics.recordLeaveGroup('success')
             return result;
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordLeaveGroup('failure')
             throw e;
         }
     }
 
     async removeMember(groupId: number, userId: number, removerId: number) {
         const stopTimer = this.metrics.removeMemberDurationSeconds.startTimer();
-        this.metrics.removeMemberAttemptsTotal.inc();
 
         try {
             this.logger.log(`[removeMember] User ${removerId} removing User ${userId} from Group ${groupId}.`);
@@ -216,16 +220,17 @@ export class GroupsService implements OnModuleInit {
                 await this._publishToRedis('groups:member_removed', { groupId, userId });
             }
             stopTimer({ status: 'success' });
+            this.metrics.recordRemoveMember('success')
             return { success: true };
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordRemoveMember('failure')
             throw e;
         }
     }
 
     async addMember(groupId: number, userIds: number[], adderId: number) {
         const stopTimer = this.metrics.addMemberDurationSeconds.startTimer();
-        this.metrics.addMemberAttemptsTotal.inc();
 
         try {
             this.logger.log(`[addMember] User ${adderId} adding members to Group ${groupId}.`);
@@ -253,9 +258,11 @@ export class GroupsService implements OnModuleInit {
             }
 
             stopTimer({ status: 'success' });
+            this.metrics.recordAddMember('success');
             return { success: true, addedCount: count };
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordAddMember('failure');
             throw e;
         }
     }
@@ -273,7 +280,7 @@ export class GroupsService implements OnModuleInit {
 
     async getGroupName(groupId: number): Promise<string> {
         const stopTimer = this.metrics.getGroupNameDurationSeconds.startTimer();
-        this.metrics.getGroupNameAttemptsTotal.inc();
+
         this.logger.debug(`[getGroupNameById] Get group name of group with ID ${groupId}.`);
 
         const group = await this.prisma.group.findUnique({
@@ -284,6 +291,7 @@ export class GroupsService implements OnModuleInit {
         if (!group) {
             this.logger.warn(`[getGroupNameById] Group not found for ID ${groupId}.`);
             stopTimer({ status: 'failure' });
+            this.metrics.recordGetGroupName('failure')
             throw new RpcException({
                 message: 'Group not found.',
                 statusCode: HttpStatus.NOT_FOUND,
@@ -291,12 +299,12 @@ export class GroupsService implements OnModuleInit {
         }
 
         stopTimer({ status: 'success' });
+        this.metrics.recordGetGroupName('success')
         return group.name; // TODO probably put in { name: group.name} format, would need adaptations in redispendingnotificationsrepository string format (obtain methods)
     }
 
     private async _getUsersByIdsBatch(userIds: number[]): Promise<UserDto[]> {
         const stopTimer = this.metrics.validateUsersDurationSeconds.startTimer();
-        this.metrics.validateUsersAttemptsTotal.inc();
 
         if (!userIds || userIds.length === 0) {
             stopTimer({ status: 'success' });
@@ -317,9 +325,11 @@ export class GroupsService implements OnModuleInit {
                 });
             }
             stopTimer({ status: 'success' });
+            this.metrics.recordValidateUsers('success')
             return users;
         } catch (e) {
             stopTimer({ status: 'failure' });
+            this.metrics.recordValidateUsers('failure')
             throw e;
         }
     }

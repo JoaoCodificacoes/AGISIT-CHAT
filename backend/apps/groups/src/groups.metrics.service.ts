@@ -179,4 +179,46 @@ export class GroupsMetricsService extends BaseMetricsService {
         });
 
     }
+
+    private _incAttempts(counter: Counter<string>, status: string) {
+        counter.inc({ status });
+    }
+
+    recordCreateGroup(status: 'success' | 'failure') {
+        this._incAttempts(this.createGroupAttemptsTotal, status);
+    }
+
+    recordListGroups(status: 'success' | 'failure') {
+        this._incAttempts(this.listGroupsAttemptsTotal, status);
+    }
+
+    recordGetMembership(status: 'success' | 'failure') {
+        this._incAttempts(this.getMembershipAttemptsTotal, status);
+    }
+
+    recordLeaveGroup(status: 'success' | 'failure') {
+        this._incAttempts(this.leaveGroupAttemptsTotal, status);
+    }
+
+    recordRemoveMember(status: 'success' | 'failure') {
+        this._incAttempts(this.removeMemberAttemptsTotal, status);
+    }
+
+    recordAddMember(status: 'success' | 'failure') {
+        this._incAttempts(this.addMemberAttemptsTotal, status);
+    }
+
+    recordGetMembershipList(status: 'success' | 'failure') {
+        this._incAttempts(this.getMembershipListAttemptsTotal, status);
+    }
+
+    recordGetGroupName(status: 'success' | 'failure') {
+        this._incAttempts(this.getGroupNameAttemptsTotal, status);
+    }
+
+    recordValidateUsers(status: 'success' | 'failure') {
+        this._incAttempts(this.validateUsersAttemptsTotal, status);
+    }
+
+
 }
