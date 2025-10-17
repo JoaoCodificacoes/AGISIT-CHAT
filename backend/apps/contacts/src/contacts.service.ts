@@ -38,14 +38,19 @@ export class ContactsService implements OnModuleInit {
     }
 
     private async getUserByUserId(userId: number): Promise<UserDto | null> {
+        const stopGetUserByIdTimer = this.metrics.getUserByIdDurationSeconds.startTimer({ status: 'failure' });
+
         try {
             const result = await firstValueFrom(
                 this.redisService.send({ cmd: 'users:find_user_by_id' }, { id: userId }),
             ) as UserDto | null;
+
+            stopGetUserByIdTimer({ status: 'success' });
             this.metrics.recordGetUserById('success');
             return result;
         }
         catch (error) {
+            stopGetUserByIdTimer();
             this.metrics.recordGetUserById('failure');
             throw error;
         }
@@ -53,14 +58,19 @@ export class ContactsService implements OnModuleInit {
     }
 
     private async getUserByEmail(email: string): Promise<UserDto| null > {
+        const stopGetUserByEmailTimer = this.metrics.getUserByEmailDurationSeconds.startTimer({ status: 'failure' });
+
         try {
             const result = await firstValueFrom(
                 this.redisService.send({ cmd: 'users:find_user_by_email' }, { email }),
             ) as UserDto | null;
+
+            stopGetUserByEmailTimer({ status: 'success' });
             this.metrics.recordGetUserByEmail('success');
             return result;
         }
         catch (error) {
+            stopGetUserByEmailTimer();
             this.metrics.recordGetUserByEmail('failure');
             throw error;
         }

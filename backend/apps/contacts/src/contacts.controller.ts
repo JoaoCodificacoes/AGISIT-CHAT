@@ -89,19 +89,36 @@ export class ContactsController {
     async resolveContactIds(
         @Payload() data: { requestingUserId: number; contactIds: number[] },
     ) {
-        this.logger.log(
-            `[ContactsController] Resolving contact IDs for user ${data.requestingUserId}: ${JSON.stringify(data.contactIds)}`,
-        );
+        this.logger.log(`[ContactsController] Resolving contact IDs for user ${data.requestingUserId}: ${JSON.stringify(data.contactIds)}`);
 
-        return await this.contactsService.resolveContactIdsToUserIds(
-            data.requestingUserId,
-            data.contactIds,
-        );
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:resolve_user_ids' });
+
+        try {
+            const result = await this.contactsService.resolveContactIdsToUserIds(
+                data.requestingUserId,
+                data.contactIds,
+            );
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        } catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
     }
 
     @MessagePattern({ cmd: 'contacts:get_contact_other_email' })
     async getContactOtherEmail(@Payload() data: { contactId: number; userId: number }) {
         this.logger.log(`Received get_contact_other_email for contactId: ${data.contactId}, userId: ${data.userId}`);
-        return await this.contactsService.getContactOtherEmail(data.contactId, data.userId);
+
+        const stopTimer = (this.metricsService as any).rpcRequestDuration?.startTimer({ cmd: 'contacts:get_contact_other_email' });
+
+        try {
+            const result = await this.contactsService.getContactOtherEmail(data.contactId, data.userId);
+            stopTimer && stopTimer({ status: 'success' });
+            return result;
+        } catch (error) {
+            stopTimer && stopTimer({ status: 'failure' });
+            throw error;
+        }
     }
 }

@@ -83,11 +83,11 @@ export class GroupsService implements OnModuleInit {
                 });
 
             stopTimer({ status: 'success' });
-            this.metrics.recordCreateGroup('success')
+            this.metrics.recordCreateGroup('success');
             return group;
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordCreateGroup('failure')
+            this.metrics.recordCreateGroup('failure');
             throw e;
         }
     }
@@ -104,11 +104,11 @@ export class GroupsService implements OnModuleInit {
             });
 
             stopTimer({ status: 'success' });
-            this.metrics.recordListGroups("success")
+            this.metrics.recordListGroups("success");
             return memberships.map((m) => m.group);
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordListGroups("failure")
+            this.metrics.recordListGroups("failure");
             throw e;
         }
     }
@@ -129,11 +129,11 @@ export class GroupsService implements OnModuleInit {
                 });
             }
             stopTimer({ status: 'success' });
-            this.metrics.recordGetMembership('success')
+            this.metrics.recordGetMembership('success');
             return membership;
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordGetMembership('failure')
+            this.metrics.recordGetMembership('failure');
             throw e;
         }
     }
@@ -156,11 +156,11 @@ export class GroupsService implements OnModuleInit {
             }
 
             stopTimer({ status: 'success' });
-            this.metrics.recordGetMembershipList('success')
+            this.metrics.recordGetMembershipList('success');
             return members;
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordGetMembershipList('failure')
+            this.metrics.recordGetMembershipList('failure');
             throw e;
         }
     }
@@ -195,11 +195,11 @@ export class GroupsService implements OnModuleInit {
                 }
             });
             stopTimer({ status: 'success' });
-            this.metrics.recordLeaveGroup('success')
+            this.metrics.recordLeaveGroup('success');
             return result;
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordLeaveGroup('failure')
+            this.metrics.recordLeaveGroup('failure');
             throw e;
         }
     }
@@ -220,11 +220,11 @@ export class GroupsService implements OnModuleInit {
                 await this._publishToRedis('groups:member_removed', { groupId, userId });
             }
             stopTimer({ status: 'success' });
-            this.metrics.recordRemoveMember('success')
+            this.metrics.recordRemoveMember('success');
             return { success: true };
         } catch (e) {
             stopTimer({ status: 'failure' });
-            this.metrics.recordRemoveMember('failure')
+            this.metrics.recordRemoveMember('failure');
             throw e;
         }
     }
@@ -291,7 +291,7 @@ export class GroupsService implements OnModuleInit {
         if (!group) {
             this.logger.warn(`[getGroupNameById] Group not found for ID ${groupId}.`);
             stopTimer({ status: 'failure' });
-            this.metrics.recordGetGroupName('failure')
+            this.metrics.recordGetGroupName('failure');
             throw new RpcException({
                 message: 'Group not found.',
                 statusCode: HttpStatus.NOT_FOUND,
@@ -299,7 +299,7 @@ export class GroupsService implements OnModuleInit {
         }
 
         stopTimer({ status: 'success' });
-        this.metrics.recordGetGroupName('success')
+        this.metrics.recordGetGroupName('success');
         return group.name; // TODO probably put in { name: group.name} format, would need adaptations in redispendingnotificationsrepository string format (obtain methods)
     }
 
@@ -308,6 +308,7 @@ export class GroupsService implements OnModuleInit {
 
         if (!userIds || userIds.length === 0) {
             stopTimer({ status: 'success' });
+            this.metrics.recordValidateUsers('success')
             return [];
         }
 

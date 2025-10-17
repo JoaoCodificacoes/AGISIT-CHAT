@@ -27,10 +27,14 @@ export class ContactsMetricsService extends BaseMetricsService {
 
     // Metrics for internal methods
     public readonly getUserByIdAttemptsTotal: Counter<string>;
+    public readonly getUserByIdDurationSeconds: Histogram<string>;
+
     public readonly getUserByEmailAttemptsTotal: Counter<string>;
+    public readonly getUserByEmailDurationSeconds: Histogram<string>;
 
     constructor() {
         super(CONTACTS_METRICS_CONFIG);
+        const defaultBuckets = [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0];
 
         this.listContactsAttemptsTotal = new Counter({
             name: `${this.serviceName}_list_contacts_attempts_total`,
@@ -43,7 +47,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_list_contacts_duration_seconds`,
             help: 'Time taken to list all contacts for a user.',
             labelNames: ['status'],
-            buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
@@ -58,7 +62,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_add_contact_duration_seconds`,
             help: 'Time taken to add a contact.',
             labelNames: ['status'],
-            buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
@@ -73,7 +77,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_remove_contact_duration_seconds`,
             help: 'Time taken to remove a contact.',
             labelNames: ['status'],
-            buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
@@ -88,7 +92,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_resolve_user_ids_duration_seconds`,
             help: 'Time taken to resolve user ids.',  // TODO better description
             labelNames: ['status'],
-            buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
@@ -103,7 +107,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             name: `${this.serviceName}_get_contact_other_email_duration_seconds`,
             help: 'Time taken to get the email of the other person of the contact.',
             labelNames: ['status'],
-            buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1.0, 2.0],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
@@ -114,10 +118,26 @@ export class ContactsMetricsService extends BaseMetricsService {
             registers: [this.registry],
         });
 
+        this.getUserByIdDurationSeconds = new Histogram({
+            name: `${this.serviceName}_get_user_by_id_duration_seconds`,
+            help: 'Time taken to get a user by ID.',
+            labelNames: ['status'],
+            buckets: defaultBuckets,
+            registers: [this.registry],
+        });
+
         this.getUserByEmailAttemptsTotal = new Counter({
             name: `${this.serviceName}_get_user_by_email_attempts_total`,
             help: 'Total number of attempts to get a user by email.',
             labelNames: ['status'],
+            registers: [this.registry],
+        });
+
+        this.getUserByEmailDurationSeconds = new Histogram({
+            name: `${this.serviceName}_get_user_by_email_duration_seconds`,
+            help: 'Time taken to get a user by email.',
+            labelNames: ['status'],
+            buckets: defaultBuckets,
             registers: [this.registry],
         });
 
