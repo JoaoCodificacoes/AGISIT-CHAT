@@ -99,7 +99,7 @@ export class ContactsMetricsService extends BaseMetricsService {
             registers: [this.registry],
         });
 
-        this.resolveUserIdsDurationSeconds = new Histogram({
+        this.getContactOtherEmailDurationSeconds = new Histogram({
             name: `${this.serviceName}_get_contact_other_email_duration_seconds`,
             help: 'Time taken to get the email of the other person of the contact.',
             labelNames: ['status'],
