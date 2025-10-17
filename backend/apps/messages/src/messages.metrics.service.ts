@@ -9,13 +9,15 @@ const MESSAGES_METRICS_CONFIG: MetricsConfig = {
 
 @Injectable()
 export class MessagesMetricsService extends BaseMetricsService {
+    // Metrics for public methods
     public readonly sendMessageAttemptsTotal: Counter<string>;
-    public readonly listMessagesAttemptsTotal: Counter<string>;
-    public readonly validateContactAttemptsTotal: Counter<string>;
-
     public readonly sendMessageDurationSeconds: Histogram<string>;
+
+    public readonly listMessagesAttemptsTotal: Counter<string>;
     public readonly listMessagesDurationSeconds: Histogram<string>;
 
+    public readonly validateContactAttemptsTotal: Counter<string>;
+    
     constructor() {
         super(MESSAGES_METRICS_CONFIG);
 
