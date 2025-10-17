@@ -280,10 +280,10 @@ export class ContactsService implements OnModuleInit {
 
         this.logger.log(`Successfully removed contact ${contactId} between users ${contact.userAId} and ${contact.userBId}`);
 
-
         return { success: true, removedContactId: contactId };
     }
 
+    // Metrics done in Controller for this because there are some calls done outside this service
     async findById(id: number) {
         return this.prisma.contact.findUnique({
             where: { id },
@@ -300,7 +300,10 @@ export class ContactsService implements OnModuleInit {
         requestingUserId: number,
         contactIds: number[],
     ): Promise<number[]> {
+        const stopResolveUserIdsTimer = this.metrics.resolveUserIdsDurationSeconds.startTimer({ status: 'failure' });
         if (!contactIds || contactIds.length === 0) {
+            this.metrics.recordResolveUserIds('success');
+            stopResolveUserIdsTimer({ status: 'success' });
             return [];
         }
 
@@ -308,7 +311,6 @@ export class ContactsService implements OnModuleInit {
 
         const contacts = await this.prisma.contact.findMany({
             where: {
-
                 id: { in: contactIds },
                 OR: [
                     { userAId: requestingUserId },
@@ -321,7 +323,6 @@ export class ContactsService implements OnModuleInit {
             },
         });
 
-
         const userIds = new Set<number>();
         contacts.forEach(contact => {
             const otherUserId = contact.userAId === requestingUserId
@@ -333,17 +334,21 @@ export class ContactsService implements OnModuleInit {
         const resolvedIds = Array.from(userIds);
         this.logger.log(`Resolved to user IDs: [${resolvedIds.join(', ')}]`);
 
-
+        this.metrics.recordResolveUserIds('success');
+        stopResolveUserIdsTimer({ status: 'success' });
         return resolvedIds;
     }
 
     async getContactOtherEmail(contactId: number, userId: number): Promise<string> {
+        const stopGetContactOtherEmailTimer = this.metrics.getContactOtherEmailDurationSeconds.startTimer({ status: 'failure' });
         const contact = await this.prisma.contact.findUnique({
             where: { id: contactId },
             select: { userAId: true, userBId: true },
         });
-        this.logger.debug(`contact: ${JSON.stringify(contact)}`);
+
         if (!contact) {
+            this.metrics.recordGetContactOtherEmail('not_found_or_unauthorized');
+            stopGetContactOtherEmailTimer();
             throw new RpcException('Contact not found');
         }
 
@@ -351,9 +356,13 @@ export class ContactsService implements OnModuleInit {
         const targetUser = await this.getUserByUserId(targetUserId);
 
         if (!targetUser) {
+            this.metrics.recordGetContactOtherEmail('not_found_or_unauthorized');
+            stopGetContactOtherEmailTimer();
             throw new RpcException('User not found');
         }
 
+        this.metrics.recordGetContactOtherEmail('success');
+        stopGetContactOtherEmailTimer({ status: 'success' });
         return targetUser.email;
     }
 
