@@ -293,7 +293,7 @@ export class ContactsService implements OnModuleInit {
         return { success: true, removedContactId: contactId };
     }
 
-    // Metrics done in Controller for this because there are some calls done outside this service
+    // TODO why this doesn't have any metrics?
     async findById(id: number) {
         return this.prisma.contact.findUnique({
             where: { id },
