@@ -97,8 +97,10 @@ REDIS_HOST
 REDIS_PORT
 ```
 
+## Diagram
 
-## 🚀 Setup and Run (Docker Compose)
+https://drive.google.com/file/d/1qP0s3yZqEBMoYaVR-kN0jm50M3h3bWuS/view?usp=drive_link
+## Setup and Run (Docker Compose)
 
 1. Create a `.env` file at the repo root with the environment variables listed above.
 
