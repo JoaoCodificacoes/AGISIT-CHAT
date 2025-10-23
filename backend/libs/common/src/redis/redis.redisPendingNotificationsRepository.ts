@@ -1,12 +1,9 @@
 import {Inject, Injectable, Logger, OnModuleDestroy} from '@nestjs/common';
 import Redis from 'ioredis';
-import {createClient, RedisClientType} from "redis";
 import {DEFAULTS} from "../config";
-import {RedisClient} from "ioredis/built/connectors/SentinelConnector/types";
 import {RedisUsersOnlineRepository} from "./redis.redisUsersOnlineRepository";
 import {ClientProxy} from "@nestjs/microservices";
 import {firstValueFrom} from "rxjs";
-import {use} from "passport";
 
 interface MessagesInsideRedis {
     contacts: Record<number, number>;

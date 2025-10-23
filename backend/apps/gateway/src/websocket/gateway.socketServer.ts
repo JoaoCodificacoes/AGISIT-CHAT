@@ -1,4 +1,4 @@
-import {Logger, OnModuleDestroy, OnModuleInit, UnauthorizedException, UseGuards} from '@nestjs/common';
+import {Logger, OnModuleDestroy, UseGuards} from '@nestjs/common';
 import {
     WebSocketGateway,
     WebSocketServer,
@@ -92,14 +92,14 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, O
 
     @UseGuards(WsJwtGuard)
     @SubscribeMessage('notifications:ask')
-    handleAskNotifications(
+    async handleAskNotifications(
         @ConnectedSocket() client: Socket,
     ) {
         const userId = (client as any).user.sub;
 
         this.logger.log(`[HandleAskNotifications] userID: ${userId}`);
 
-        this.emitPendingNotificationsToUser(userId);
+        await this.emitPendingNotificationsToUser(userId);
     }
 
     async emitPendingNotificationsToUser(toUserId: number) {
