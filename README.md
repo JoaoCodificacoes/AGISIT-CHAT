@@ -178,7 +178,8 @@ And all the individual services scrapes on :
 - Messages metrics → http://localhost:4003/metrics
 - Auth metrics → http://localhost:4004/metrics
 
-
+## Advanced Components
+1. [X] Deploy the developed microservice application with persistent state using self-hosted storage and or databases. With this feature, you should be able to shutdown the entire infrastructure and later turn it back on without loosing any application state
 ## Visuals
 Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
 

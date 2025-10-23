@@ -44,6 +44,68 @@
       args:
         chdir: $HOME
 
+    - name: Download Helm install script
+      ansible.builtin.get_url:
+      url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+      dest: /tmp/get_helm.sh
+      mode: '0755'
+
+    - name: Install Helm
+      ansible.builtin.shell: /tmp/get_helm.sh
+      args:
+        creates: /usr/local/bin/helm
+
+    - name: Add Prometheus community Helm repository
+      ansible.builtin.shell: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+      args:
+        chdir: $HOME
+      register: helm_repo_add_result
+      changed_when: "'prometheus-community' not in helm_repo_add_result.stderr"
+      failed_when: helm_repo_add_result.rc != 0 and 'already exists' not in helm_repo_add_result.stderr
+
+    - name: Add Prometheus community Helm repository
+      ansible.builtin.shell: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+      args:
+        chdir: $HOME
+      register: helm_repo_add_result
+      changed_when: "'prometheus-community' not in helm_repo_add_result.stderr"
+      failed_when: helm_repo_add_result.rc != 0 and 'already exists' not in helm_repo_add_result.stderr
+
+    - name: Update Helm repositories
+      ansible.builtin.shell: helm repo update
+      args:
+        chdir: $HOME
+      register: helm_repo_update_result
+      changed_when: true
+
+    - name: Create adapter-values.yaml for Prometheus Adapter
+      ansible.builtin.copy:
+        dest: $HOME/adapter-values.yaml  # This will create the file in /root/
+        content: |
+          prometheus:
+            url: http://prometheus-service
+            port: 9090
+          rules:
+            resource:
+              cpu:
+                containerQuery: |
+                  sum(rate(container_cpu_usage_seconds_total{image!="", namespace!="", pod!=""}[5m])) by (pod)
+
+    - name: Install or Upgrade the Prometheus Adapter
+      ansible.builtin.shell: |
+        helm upgrade --install prometheus-adapter \
+        prometheus-community/prometheus-adapter \
+        -f $HOME/adapter-values.yaml
+      args:
+        chdir: $HOME
+      changed_when: true
+
+    - name: Download and install 'hey' load tester (for amd64)
+      ansible.builtin.get_url:
+        url: https://storage.googleapis.com/hey-release/hey_linux_amd64
+        dest: /usr/local/bin/hey
+        mode: '0755'
+
     - name: Get the token for joining the worker nodes
       shell: kubeadm token create --print-join-command
       register: kubernetes_join_command
