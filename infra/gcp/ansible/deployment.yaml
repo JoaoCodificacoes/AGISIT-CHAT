@@ -795,25 +795,29 @@ data:
     scrape_configs:
       - job_name: 'users'
         static_configs:
-          - targets: ['users-service:4000']
+          - targets: [ 'users-service:4000' ]
 
       - job_name: 'contacts'
         static_configs:
-          - targets: ['contacts-service:4000']
+          - targets: [ 'contacts-service:4000' ]
 
       - job_name: 'messages'
         static_configs:
-          - targets: ['messages-service:4000']
+          - targets: [ 'messages-service:4000' ]
 
       - job_name: 'auth'
         static_configs:
-          - targets: ['auth-service:4000']
-            
+          - targets: [ 'auth-service:4000' ]
+      
       - job_name: 'groups'
         static_configs:
-          - targets: ['groups-service:4000']      
+          - targets: [ 'groups-service:4000' ]
       
-            
+      - job_name: 'gateway'
+        static_configs:
+          - targets: [ 'gateway-service:4000' ]
+
+
 
 ---
 
