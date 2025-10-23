@@ -263,6 +263,15 @@ export class ContactsService implements OnModuleInit {
             });
         }
 
+        // Store in a constant the email before deleting the contact from de DB
+        const otherUserId = contact.userAId === userId ? contact.userBId : contact.userAId;
+        let myEmail: string | null | undefined;
+        try {
+            myEmail = await this.getContactOtherEmail(contactId, otherUserId);
+        } catch (e) {
+            myEmail = undefined;
+        }
+
         try {
             await this.prisma.contact.delete({
                 where: { id: contactId },
@@ -277,13 +286,13 @@ export class ContactsService implements OnModuleInit {
             });
         }
 
-        const otherUserId = contact.userAId === userId ? contact.userBId : contact.userAId;
-
         await this.publishToRedis('contacts:remove', {
             contactId: contactId,
             userId1: userId,
             userId2: otherUserId,
         });
+
+        await this.redisPendingNotificationsRepository.addDeletedContactNotification(otherUserId, contactId, myEmail);
 
         this.metrics.recordRemoveContact('success');
         stopRemoveContactTimer({ status: 'success' });

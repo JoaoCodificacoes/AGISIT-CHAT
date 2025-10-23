@@ -452,9 +452,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
      * Methods to Manage Deleted Contact Pending Notifications:
      */
 
-    async addDeletedContactNotification(userId: number, contactId: number, email: string): Promise<void> {
-        if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
-
+    async addDeletedContactNotification(userId: number, contactId: number, email: string | null | undefined): Promise<void> {
         let key: string;
 
         if (await this.hasContactNotification(userId, contactId)) {
@@ -466,6 +464,9 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         }
 
         await this.clearMessageContactNotification(userId, contactId);
+
+        // Checking if user is online after clearing message notifications to avoid errors
+        if (!email || await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
 
         // TODO consider storing messages
         await this.redis.sadd(key, email);
@@ -491,7 +492,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         return (pending + unread) > 0;
     }
 
-    // Get all pending group notifications for a user
+    // Get all deleted contact notifications for a user
     private async getWithOptionalPopAndFormatDeletedContactNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<string[]> {
         const keys = [
             this.getDeletedContactPendingNotificationsKey(userId),
@@ -550,9 +551,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
      * Methods to Manage Deleted Group Pending Notifications:
      */
 
-    async addDeletedGroupNotification(userId: number, groupId: number, name: string): Promise<void> {
-        if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
-
+    async addDeletedGroupNotification(userId: number, groupId: number, name: string | null | undefined): Promise<void> {
         let key: string;
 
         if (await this.hasGroupNotification(userId, groupId)) {
@@ -564,6 +563,9 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         }
 
         await this.clearMessageGroupNotification(userId, groupId);
+
+        // Checking if user is online after clearing message notifications to avoid errors
+        if (!name || await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
 
         // TODO consider storing messages
         await this.redis.sadd(key, name);
