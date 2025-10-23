@@ -249,6 +249,23 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         }
     }
 
+    private async clearMessageNotification(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): Promise<string> {
+        if (groupId && contactId || (!groupId && !contactId)) {
+            this.logger.error(`Error while creating message key: userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
+        }
+        const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
+        await this.redis.del(key);
+        return key;
+    }
+
+    async clearContactMessageNotification(userId: number, contactId: number): Promise<void> {
+        await this.clearMessageNotification(userId, contactId, null);
+    }
+
+    async clearGroupMessageNotification(userId: number, groupId: number): Promise<void> {
+        await this.clearMessageNotification(userId, null, groupId);
+    }
+
     /**
      * Methods to Manage Contact Pending Notifications:
      */
@@ -297,6 +314,11 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     async clearContactNotifications(userId: number): Promise<void> {
         const key = this.getContactPendingNotificationsKey(userId);
         await this.redis.del(key);
+    }
+
+    async clearContactNotification(userId: number, contactId: number): Promise<void> {
+        const key = this.getContactPendingNotificationsKey(userId);
+        await this.redis.srem(key, contactId.toString());
     }
 
     /**
@@ -348,6 +370,11 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         await this.redis.del(key);
     }
 
+    async clearGroupNotification(userId: number, groupId: number): Promise<void> {
+        const key = this.getGroupPendingNotificationsKey(userId);
+        await this.redis.srem(key, groupId.toString());
+    }
+
     /**
      * Methods to Manage All Pending Notifications At Once:
      */
@@ -370,11 +397,23 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         return await this.getFormattedWithOptionalPopAllNotifications(userId, true);
     }
 
+    /*
     async clearAllNotifications(userId: number): Promise<void> {
         this.logger.log(`[ClearAll] userId = ${userId}`);
         await this.clearAllMessageNotifications(userId);
         await this.clearContactNotifications(userId);
         await this.clearGroupNotifications(userId);
     }
+    */
+
+    async clearAllNotifications(userId: number): Promise<void> {
+        this.logger.log(`[ClearAll] userId = ${userId}`);
+        await Promise.all([
+            this.clearAllMessageNotifications(userId),
+            this.clearContactNotifications(userId),
+            this.clearGroupNotifications(userId),
+        ]);
+    }
+
 
 }
