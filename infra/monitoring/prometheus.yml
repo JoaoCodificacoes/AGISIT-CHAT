@@ -22,3 +22,6 @@ scrape_configs:
     static_configs:
       - targets: [ 'groups:4000' ]
 
+  - job_name: 'gateway'
+    static_configs:
+      - targets: ['gateway-service:4000']
