@@ -178,7 +178,7 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         /*return value ? parseInt(value, 10) : 0;*/
     }
 
-    // Increment the count of pending message notifications from a specific contact
+    // Increment the count of pending message notifications from a specific contact/group
     async incrementMessageNotification(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): Promise<void> {
         this.logger.log(`[IncrementMessageNotification] userId = ${userId}, contactId = ${contactId}, groupId = ${groupId}`);
         if (await this.redisUsersOnlineRepository.isUserOnline(userId)) return;
@@ -186,11 +186,30 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         await this.redis.incr(key);
     }
 
-    // Get the count of pending messages for a specific contact
+    // Get the count of pending messages from a specific contact/group
     async getMessageNotificationCount(userId: number, contactId: number | null | undefined, groupId: number | null | undefined): Promise<number> {
         const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
         const count = await this.redis.get(key);
         return this.parseCounter(count);
+    }
+
+    // Check if there are pending message notifications from a specific contact/group
+    async hasMessageNotification(userId: number, contactId?: number | null | undefined, groupId?: number | null | undefined): Promise<boolean> {
+        if ((contactId && groupId) || (!contactId && !groupId)) {
+            this.logger.error(`[HasMessageNotification] Invalid params: userId=${userId}, contactId=${contactId}, groupId=${groupId}`);
+            return false;
+        }
+        const key = this.getMessagePendingNotificationsKey(userId, contactId, groupId);
+        const exists = await this.redis.exists(key);
+        return exists === 1;
+    }
+
+    async hasContactMessageNotification(userId: number, contactId: number): Promise<boolean> {
+        return await this.hasMessageNotification(userId, contactId, null);
+    }
+
+    async hasGroupMessageNotification(userId: number, groupId: number): Promise<boolean> {
+        return await this.hasMessageNotification(userId, null, groupId);
     }
 
     // Get all pending message notifications, and optionally pop and format them
@@ -279,6 +298,12 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         await this.redis.sadd(key, contactId.toString());
     }
 
+    // Check if there is a pending contact notification for a user
+    async hasContactNotification(userId: number, contactId: number): Promise<boolean> {
+        const key = this.getContactPendingNotificationsKey(userId);
+        return (await this.redis.sismember(key, contactId.toString())) === 1;
+    }
+
     // Get all pending contact notifications for a user
     async getWithOptionalPopAndFormatContactNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<number[] | string[]> {
         const key = this.getContactPendingNotificationsKey(userId);
@@ -333,6 +358,12 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
         await this.redis.sadd(key, groupId.toString());
     }
 
+    // Check if there is a pending group notification for a user
+    async hasGroupNotification(userId: number, groupId: number): Promise<boolean> {
+        const key = this.getGroupPendingNotificationsKey(userId);
+        return (await this.redis.sismember(key, groupId.toString())) === 1;
+    }
+
     // Get all pending group notifications for a user
     async getWithOptionalPopAndFormatGroupNotifications(userId: number, pop: boolean = false, format: boolean = false): Promise<number[] | string[]> {
         const key = this.getGroupPendingNotificationsKey(userId);
@@ -378,6 +409,16 @@ export class RedisPendingNotificationsRepository implements OnModuleDestroy {
     /**
      * Methods to Manage All Pending Notifications At Once:
      */
+
+    async hasAnyNotification(userId: number): Promise<boolean> {
+        const [msgKeys, contactCount, groupCount] = await Promise.all([
+            this.scanKeys(this.getAllMessagePendingNotificationsPattern(userId)),
+            this.redis.scard(this.getContactPendingNotificationsKey(userId)),
+            this.redis.scard(this.getGroupPendingNotificationsKey(userId)),
+        ]);
+
+        return msgKeys.length > 0 || contactCount > 0 || groupCount > 0;
+    }
 
     private async getFormattedWithOptionalPopAllNotifications(userId: number, pop: boolean = false): Promise<string[]> {
         const notifications: string[] = [];
