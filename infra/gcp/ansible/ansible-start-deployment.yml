@@ -7,13 +7,23 @@
     dashboards_dir: "../../monitoring/grafana/provisioning/dashboards"
     remote_path: "/home/ubuntu"
     configmap_file: "grafana-dashboards.yaml"
+    generated_config_dir: "../../monitoring/generated"
 
   tasks:
+    - name: Ensure temp directory exists
+      file:
+        path: "{{ generated_config_dir }}"
+        state: directory
+        mode: '0755'
+      delegate_to: localhost
+      run_once: true
+
     - name: Find all dashboard JSON files
       find:
         paths: "{{ dashboards_dir }}"
         patterns: "*.json"
       delegate_to: localhost
+      run_once: true
       register: dashboard_files
 
     - name: Generate Grafana dashboards ConfigMap from JSON files
@@ -22,10 +32,11 @@
         {% for f in dashboard_files.files %}
         FILE_ARGS+=" --from-file={{ f.path }}"
         {% endfor %}
-        kubectl create configmap grafana-dashboards $FILE_ARGS -o yaml --dry-run=client > {{ dashboards_dir }}/{{ configmap_file }}
+        kubectl create configmap grafana-dashboards $FILE_ARGS -o yaml --dry-run=client > {{ generated_config_dir }}/{{ configmap_file }}
       args:
         executable: /bin/bash
       delegate_to: localhost
+      run_once: true
 
     - name: Copy deployment.yaml to master
       copy:
@@ -35,7 +46,7 @@
 
     - name: Copy grafana-dashboards.yaml to master
       copy:
-        src: "{{ dashboards_dir }}/{{ configmap_file }}"
+        src: "{{ generated_config_dir }}/{{ configmap_file }}"
         dest: "{{ remote_path }}/{{ configmap_file }}"
         mode: '0644'
 
