@@ -5,20 +5,7 @@ import { io, Socket } from "socket.io-client";
 import { LoadingComponent } from "./LoadingComponent";
 
 
-console.log("[SocketLogger] Reading build-time NEXT_PUBLIC_API_BASE:", process.env.NEXT_PUBLIC_API_BASE);
-const BUILD_TIME_BASE = process.env.NEXT_PUBLIC_API_BASE;
-
-export const GATEWAY_BASE =
-    typeof window !== 'undefined' && window.__RUNTIME_CONFIG__?.NEXT_PUBLIC_API_BASE
-        ? window.__RUNTIME_CONFIG__.NEXT_PUBLIC_API_BASE
-        : BUILD_TIME_BASE;
-
-
-if (typeof window !== 'undefined' && window.__RUNTIME_CONFIG__?.NEXT_PUBLIC_API_BASE) {
-    console.log("[SocketLogger] Using RUNTIME config for GATEWAY_BASE.");
-} else {
-    console.log("[SocketLogger] Using BUILD-TIME config for GATEWAY_BASE.");
-}
+export const GATEWAY_BASE = "http://agisit-g28.duckdns.org:30258/api"
 console.log("[SocketLogger] Final GATEWAY_BASE URL:", GATEWAY_BASE);
 
 

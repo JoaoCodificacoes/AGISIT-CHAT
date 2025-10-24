@@ -1,17 +1,6 @@
 const BUILD_TIME_BASE = process.env.NEXT_PUBLIC_API_BASE;
 
-export const GATEWAY_BASE =
-    // 1. Try to read from the dynamic window object (Kubernetes)
-    typeof window !== 'undefined' && window.__RUNTIME_CONFIG__?.NEXT_PUBLIC_API_BASE
-        ? window.__RUNTIME_CONFIG__.NEXT_PUBLIC_API_BASE
-        // 2. Fallback to the build-time value (Local Dev, Docker build)
-        : BUILD_TIME_BASE;
-
-
-if (typeof GATEWAY_BASE === 'undefined') {
-    console.error("GATEWAY_BASE is undefined. Check your environment variable settings.");
-
-}
+export const GATEWAY_BASE = "http://agisit-g28.duckdns.org:30258/api"
 
 
 async function request(path: string, opts: RequestInit = {}) {
