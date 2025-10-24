@@ -6,3 +6,6 @@
   tasks:
     - name: Delete deployment
       shell: sudo kubectl delete -f /home/ubuntu/deployment.yaml
+
+    - name: Delete hpa deployment
+      shell: sudo kubectl delete -f /home/ubuntu/hpa.yaml

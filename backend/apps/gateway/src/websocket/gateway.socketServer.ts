@@ -1,4 +1,4 @@
-import {Logger, OnModuleDestroy, OnModuleInit, UseGuards} from '@nestjs/common';
+import {Logger, OnModuleDestroy, UseGuards} from '@nestjs/common';
 import {
     WebSocketGateway,
     WebSocketServer,
@@ -14,8 +14,6 @@ import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "../config";
 import {RedisUsersOnlineRepository} from '@common/redis/redis.redisUsersOnlineRepository';
 import {RedisPendingNotificationsRepository} from '@common/redis/redis.redisPendingNotificationsRepository';
-import {createClient} from "redis";
-import { createAdapter } from "@socket.io/redis-adapter";
 
 @WebSocketGateway({
     namespace: '/api', // Default namespace
@@ -24,7 +22,7 @@ import { createAdapter } from "@socket.io/redis-adapter";
         credentials: true,
     },
 })
-export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy, OnModuleInit {
+export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
     @WebSocketServer()
     server!: Server; // This will be initialized by the framework
 
@@ -35,15 +33,6 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, O
         private readonly usersOnlineRepository: RedisUsersOnlineRepository,
         private readonly pendingNotificationsRepository: RedisPendingNotificationsRepository,
     ) {}
-
-    async onModuleInit() {
-        const pubClient = createClient({ url: CONFIG.REDIS_URL });
-        const subClient = pubClient.duplicate();
-
-        await Promise.all([pubClient.connect(), subClient.connect()]);
-
-        this.server.adapter(createAdapter(pubClient, subClient));
-    }
 
     onModuleDestroy() {
         this.usersOnlineRepository.clearAll();
@@ -98,7 +87,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, O
 
         this.logger.log(`[HandleReadNotifications] userID: ${userId}`);
 
-        await this.pendingNotificationsRepository.clearAllNotifications(userId);
+       await this.pendingNotificationsRepository.clearAllNotifications(userId);
     }
 
     @UseGuards(WsJwtGuard)

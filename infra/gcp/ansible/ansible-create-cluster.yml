@@ -5,50 +5,39 @@
   become_method: sudo
   tasks:
     - name: initialize the cluster
-      shell: sudo kubeadm reset --force && sudo kubeadm init --pod-network-cidr=10.244.0.0/16 --ignore-preflight-errors=NumCPU
+      shell: kubeadm reset --force && kubeadm init --pod-network-cidr=10.244.0.0/16 --ignore-preflight-errors=NumCPU
       args:
-        chdir: $HOME
-        creates: cluster_initialized.txt
+        creates: /etc/kubernetes/admin.conf
 
     - name: create .kube directory
       file:
-        path: $HOME/.kube
+        path: /root/.kube
         state: directory
-        mode: 0644
+        mode: 0755
 
     - name: copies admin.conf to user's kube config
       copy:
         src: /etc/kubernetes/admin.conf
-        dest: $HOME/.kube/config
+        dest: /root/.kube/config
         remote_src: yes
 
     - name: install Pod network
       shell: kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
-      args:
-        chdir: $HOME
 
     - name: Install nginx Ingress Controller
       shell: kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.1/deploy/static/provider/baremetal/deploy.yaml
-      args:
-        chdir: $HOME
-
 
     - name: Install local-path storage provisioner
       shell: kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.24/deploy/local-path-storage.yaml
-      args:
-        chdir: $HOME
-
 
     - name: Set local-path as default StorageClass
       shell: kubectl patch storageclass local-path -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
-      args:
-        chdir: $HOME
 
     - name: Download Helm install script
       ansible.builtin.get_url:
-      url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
-      dest: /tmp/get_helm.sh
-      mode: '0755'
+        url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+        dest: /tmp/get_helm.sh
+        mode: '0755'
 
     - name: Install Helm
       ansible.builtin.shell: /tmp/get_helm.sh
@@ -57,52 +46,45 @@
 
     - name: Add Prometheus community Helm repository
       ansible.builtin.shell: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-      args:
-        chdir: $HOME
-      register: helm_repo_add_result
-      changed_when: "'prometheus-community' not in helm_repo_add_result.stderr"
-      failed_when: helm_repo_add_result.rc != 0 and 'already exists' not in helm_repo_add_result.stderr
-
-    - name: Add Prometheus community Helm repository
-      ansible.builtin.shell: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-      args:
-        chdir: $HOME
       register: helm_repo_add_result
       changed_when: "'prometheus-community' not in helm_repo_add_result.stderr"
       failed_when: helm_repo_add_result.rc != 0 and 'already exists' not in helm_repo_add_result.stderr
 
     - name: Update Helm repositories
       ansible.builtin.shell: helm repo update
-      args:
-        chdir: $HOME
-      register: helm_repo_update_result
       changed_when: true
 
     - name: Create adapter-values.yaml for Prometheus Adapter
       ansible.builtin.copy:
-        dest: $HOME/adapter-values.yaml  # This will create the file in /root/
+        dest: /root/adapter-values.yaml
         content: |
           prometheus:
             url: http://prometheus-service
             port: 9090
+
           rules:
+            default: true
             resource:
               cpu:
                 containerQuery: |
-                  sum(rate(container_cpu_usage_seconds_total{image!="", namespace!="", pod!=""}[5m])) by (pod)
+                  sum(rate(container_cpu_usage_seconds_total{<<.LabelMatchers>>,container!="",pod!=""}[5m])) by (<<.GroupBy>>)
+                containerLabel: container
+              memory:
+                containerQuery: |
+                  sum(container_memory_working_set_bytes{<<.LabelMatchers>>,container!="",pod!=""}) by (<<.GroupBy>>)
+                containerLabel: container
+
 
     - name: Install or Upgrade the Prometheus Adapter
       ansible.builtin.shell: |
         helm upgrade --install prometheus-adapter \
         prometheus-community/prometheus-adapter \
-        -f $HOME/adapter-values.yaml
-      args:
-        chdir: $HOME
+        -f /root/adapter-values.yaml
       changed_when: true
 
     - name: Download and install 'hey' load tester (for amd64)
       ansible.builtin.get_url:
-        url: https://storage.googleapis.com/hey-release/hey_linux_amd64
+        url: https://hey-release.s3.us-east-2.amazonaws.com/hey_linux_amd64
         dest: /usr/local/bin/hey
         mode: '0755'
 
@@ -113,6 +95,6 @@
     - debug:
         msg: "{{ kubernetes_join_command.stdout }}"
 
-    - name: Copy join command to local file.
+    - name: Copy join command to local file
       become: yes
       local_action: copy content="{{ kubernetes_join_command.stdout_lines[0] }}" dest="/tmp/kubernetes_join_command" mode=0777
