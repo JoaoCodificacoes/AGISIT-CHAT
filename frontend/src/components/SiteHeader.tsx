@@ -33,7 +33,7 @@ export function SiteHeader() {
         if (!isAuthenticated) {
             clearNotifications();
         }
-        else if (socket && !askedRef.current) {
+        else if (socket && notifications.length <= 0 && !askedRef.current) {
             askNotifications();
             askedRef.current = true;
         }
