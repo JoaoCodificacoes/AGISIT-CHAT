@@ -7,6 +7,7 @@ import {
     OnGatewayDisconnect,
     MessageBody,
     ConnectedSocket,
+    OnGatewayInit
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { WsJwtGuard } from './WsJwtGuard';
@@ -14,6 +15,9 @@ import { JwtService } from '@nestjs/jwt';
 import {CONFIG} from "../config";
 import {RedisUsersOnlineRepository} from '@common/redis/redis.redisUsersOnlineRepository';
 import {RedisPendingNotificationsRepository} from '@common/redis/redis.redisPendingNotificationsRepository';
+import { createAdapter } from '@socket.io/redis-adapter';
+import Redis from "ioredis";
+
 
 @WebSocketGateway({
     namespace: '/api', // Default namespace
@@ -35,7 +39,7 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, O
     ) {}
 
     onModuleDestroy() {
-        this.usersOnlineRepository.clearAll();
+        //this.usersOnlineRepository.clearAll(); // It doesn't make sense in k8s envs
     }
 
     async handleConnection(client: Socket) {
