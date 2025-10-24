@@ -80,14 +80,14 @@ export class SocketServer implements OnGatewayConnection, OnGatewayDisconnect, O
 
     @UseGuards(WsJwtGuard)
     @SubscribeMessage('notifications:read')
-    handleReadNotifications(
+    async handleReadNotifications(
         @ConnectedSocket() client: Socket,
     ) {
         const userId = (client as any).user.sub;
 
         this.logger.log(`[HandleReadNotifications] userID: ${userId}`);
 
-        this.pendingNotificationsRepository.clearAllNotifications(userId);
+       await this.pendingNotificationsRepository.clearAllNotifications(userId);
     }
 
     @UseGuards(WsJwtGuard)

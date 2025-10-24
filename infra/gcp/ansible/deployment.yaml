@@ -242,6 +242,13 @@ spec:
       containers:
         - name: redis
           image: redis:7
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           volumeMounts:
             - name: redis-storage
               mountPath: /data
@@ -425,6 +432,13 @@ spec:
       containers:
         - name: groups
           image: joaocodificacao/agisit-28:groups
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           envFrom:
             - configMapRef:
                 name: app-config
@@ -460,6 +474,13 @@ spec:
       containers:
         - name: users
           image: joaocodificacao/agisit-28:users
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           envFrom:
             - configMapRef:
                 name: app-config
@@ -511,6 +532,13 @@ spec:
       containers:
         - name: auth
           image: joaocodificacao/agisit-28:auth
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           envFrom:
             - configMapRef:
                 name: app-config
@@ -562,6 +590,13 @@ spec:
 
       containers:
         - name: contacts
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           image: joaocodificacao/agisit-28:contacts
           envFrom:
             - configMapRef:
@@ -613,6 +648,13 @@ spec:
 
       containers:
         - name: messages
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           image: joaocodificacao/agisit-28:messages
           envFrom:
             - configMapRef:
@@ -668,6 +710,13 @@ spec:
           image: joaocodificacao/agisit-28:gateway
           ports:
             - containerPort: 3001
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           envFrom:
             - configMapRef:
                 name: app-config
@@ -690,9 +739,15 @@ spec:
   selector:
     app: gateway
   ports:
-    - protocol: TCP
+    - name: http
+      protocol: TCP
       port: 3001
       targetPort: 3001
+    - name: metrics
+      protocol: TCP
+      port: 4000
+      targetPort: 4000
+
   type: ClusterIP
 ---
 # === FRONTEND ===
@@ -715,9 +770,16 @@ spec:
           image: joaocodificacao/agisit-28:frontend
           ports:
             - containerPort: 3000
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
           env:
             - name: NEXT_PUBLIC_API_BASE
-              value: "http://agisit-g28.duckdns.org:31700/api"
+              value: "http://agisit-28.duckdns.org:32405/api"
 ---
 apiVersion: v1
 kind: Service
@@ -751,7 +813,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: agisit-g28.duckdns.org
+    - host: agisit-28.duckdns.org
       http:
         paths:
           - path: /
@@ -770,10 +832,10 @@ spec:
                   number: 3001
 
           - path: /socket.io
-            pathType: Prefix
+            pathType: ImplementationSpecific
             backend:
               service:
-                name: gateway-service # Send WebSocket traffic to the gateway
+                name: gateway-service
                 port:
                   number: 3001
 ---
@@ -788,26 +850,52 @@ data:
       scrape_interval: 5s
 
     scrape_configs:
+      # --- Keep your existing jobs ---
       - job_name: 'users'
         static_configs:
           - targets: ['users-service:4000']
-
+      
       - job_name: 'contacts'
         static_configs:
           - targets: ['contacts-service:4000']
-
+      
       - job_name: 'messages'
         static_configs:
           - targets: ['messages-service:4000']
-
+      
       - job_name: 'auth'
         static_configs:
           - targets: ['auth-service:4000']
-            
+      
       - job_name: 'groups'
         static_configs:
-          - targets: ['groups-service:4000']      
+          - targets: ['groups-service:4000']
       
+      - job_name: 'gateway'
+        static_configs:
+          - targets: ['gateway-service:4000']
+
+      - job_name: 'kubernetes-cadvisor'
+
+        kubernetes_sd_configs:  
+          - role: node         
+        metrics_path: /metrics/cadvisor 
+        scheme: https                 
+        authorization:                
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token # 
+        tls_config:                   
+          insecure_skip_verify: true 
+        relabel_configs:              
+          - action: labelmap        
+            regex: __meta_kubernetes_node_label_(.+)
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+
+            
             
 
 ---
@@ -842,6 +930,32 @@ spec:
           configMap:
             name: prometheus-config
 
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-kubelet-metrics
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/proxy
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-kubelet-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus-kubelet-metrics
+subjects:
+
+  - kind: ServiceAccount
+    name: default
+    namespace: default
 ---
 
 # === SERVICE: Prometheus ===

@@ -44,6 +44,12 @@
         dest: "{{ remote_path }}/deployment.yaml"
         mode: '0777'
 
+    - name: Copy HPA configuration to master
+      copy:
+        src: "hpa.yaml"
+        dest: "{{ remote_path }}/hpa.yaml"
+        mode: '0644'
+
     - name: Copy grafana-dashboards.yaml to master
       copy:
         src: "{{ generated_config_dir }}/{{ configmap_file }}"
@@ -55,3 +61,5 @@
 
     - name: Apply main deployment
       shell: kubectl apply -f {{ remote_path }}/deployment.yaml
+    - name: Apply HPA configuration
+      shell: kubectl apply -f {{ remote_path }}/hpa.yaml

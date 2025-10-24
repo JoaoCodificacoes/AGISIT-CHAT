@@ -24,8 +24,8 @@ Then, login into gcloud:
 You can now initialize Terraform (in the `mgmt` container) in order to eventually satisfy some plugin requirements:
 
 ```
-root@mgmt:∼ > cd gcp/
-root@mgmt:∼/gcp > terraform init
+root@mgmt:∼ > cd gcp/terraform
+root@mgmt:∼/gcp/terraform > terraform init
 ```
 
 Generate a new SSH key pair in the `mgmt` container:
@@ -55,12 +55,14 @@ Once the command finishes, Terraform will create a new ``terraform.tfstate`` fil
 From terraform output update accordingly:
 ```bash
 cat >> /etc/hosts << EOF
-34.12.121.228 master
-34.32.211.118 worker1
-34.147.118.254 worker2
-34.91.60.237 worker3
+34.6.156.121 master
+34.90.0.132 worker1
+34.91.79.246 worker2
+34.13.252.219 worker3
 EOF
 ```
+then update the gcphosts file with the new ips.
+
 Now cd into the ``ansible`` folder and run the following command:
 ```bash
 export ANSIBLE_CONFIG=ansible.cfg

@@ -69,9 +69,9 @@ export function useContacts(isAuthenticated: boolean, showToast: (message: strin
         if (isAuthenticated) {
             fetchContacts();
         } else {
-            setContacts([]); // Clear contacts if user logs out
+            setContacts([]);
         }
-    }, [isAuthenticated, fetchContacts]); // IMPORTANT: Depend on fetchContacts to run when needed
+    }, [isAuthenticated, fetchContacts]);
 
 
     useEffect(() => {
