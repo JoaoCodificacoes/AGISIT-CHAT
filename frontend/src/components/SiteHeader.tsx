@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {NotificationPopup} from "@/components/NotificationsPopup";
 import {useNotifications} from "@/hooks/useNotifications";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {useSocket} from "@/components/SocketProvider";
 
 export function SiteHeader() {
@@ -16,6 +16,8 @@ export function SiteHeader() {
     const { notifications, clearNotifications, readNotifications, askNotifications, loading: notificationsLoading} = useNotifications();
     const [hasOpenNotificationsPopup, setHasOpenNotificationsPopup] = useState<boolean>(false);
 
+    const askedRef = useRef(false);
+
     const openNotificationPopupAction = useCallback(() => {
         readNotifications();
         setHasOpenNotificationsPopup(true);
@@ -23,6 +25,7 @@ export function SiteHeader() {
 
     useEffect(() => {
         setHasOpenNotificationsPopup(false);
+        askedRef.current = false;
     }, [logout]);
 
     useEffect(() => {
@@ -30,10 +33,11 @@ export function SiteHeader() {
         if (!isAuthenticated) {
             clearNotifications();
         }
-        else if (socket && notifications.length <= 0) {
+        else if (socket && !askedRef.current) {
             askNotifications();
+            askedRef.current = true;
         }
-    }, [isAuthenticated, socket, authLoading, notificationsLoading, clearNotifications, askNotifications]);
+    }, [isAuthenticated, socket, authLoading, notificationsLoading]);
 
     return (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
