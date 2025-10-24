@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthService } from './auth.service';
-import { AuthMetricsService } from './auth.metrics.service';
+import { AuthService } from '../src/auth.service';
+import { AuthMetricsService } from '../src/auth.metrics.service';
 import { JwtService } from '@nestjs/jwt';
 import { of, throwError } from 'rxjs';
 import * as bcrypt from 'bcrypt';

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContactsController } from './contacts.controller';
+import { ContactsController } from '../src/contacts.controller';
 import { ContactDto } from '@common/dtos/contact.dto';
 
 class ContactsServiceMock {
@@ -26,14 +26,14 @@ describe('ContactsController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [ContactsController],
             providers: [
-                { provide: require('./contacts.service').ContactsService, useClass: ContactsServiceMock },
-                { provide: require('./contacts.metrics.service').ContactsMetricsService, useClass: ContactsMetricsServiceMock },
+                { provide: require('../src/contacts.service').ContactsService, useClass: ContactsServiceMock },
+                { provide: require('../src/contacts.metrics.service').ContactsMetricsService, useClass: ContactsMetricsServiceMock },
             ],
         }).compile();
 
         controller = module.get<ContactsController>(ContactsController);
-        contactsService = module.get(require('./contacts.service').ContactsService);
-        metricsService = module.get(require('./contacts.metrics.service').ContactsMetricsService);
+        contactsService = module.get(require('../src/contacts.service').ContactsService);
+        metricsService = module.get(require('../src/contacts.metrics.service').ContactsMetricsService);
     });
 
     it('should be defined', () => {

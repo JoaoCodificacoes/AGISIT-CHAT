@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { GroupsController } from './groups.controller';
-import { GroupsService } from './groups.service';
-import { GroupsMetricsService } from './groups.metrics.service';
+import { GroupsController } from '../src/groups.controller';
+import { GroupsService } from '../src/groups.service';
+import { GroupsMetricsService } from '../src/groups.metrics.service';
 
 describe('GroupsController', () => {
     let controller: GroupsController;

@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { GroupsService } from './groups.service';
+import { GroupsService } from '../src/groups.service';
 import { of } from 'rxjs';
-import { PrismaService } from './prisma/prisma.service';
-import { GroupsMetricsService } from './groups.metrics.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { GroupsMetricsService } from '../src/groups.metrics.service';
 import { RedisUsersOnlineRepository } from '@common/redis/redis.redisUsersOnlineRepository';
 import { RedisPendingNotificationsRepository } from '@common/redis/redis.redisPendingNotificationsRepository';
 

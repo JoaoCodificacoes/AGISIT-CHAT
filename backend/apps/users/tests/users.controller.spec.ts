@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsersController } from './users.controller';
+import { UsersController } from '../src/users.controller';
 import { UserDto } from '@common/dtos/user.dto';
 import { RpcException } from '@nestjs/microservices';
 
@@ -23,13 +23,13 @@ describe('UsersController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [UsersController],
             providers: [
-                { provide: require('./users.service').UsersService, useClass: UsersServiceMock },
-                { provide: require('./users.metrics.service').UsersMetricsService, useClass: UsersMetricsServiceMock },
+                { provide: require('../src/users.service').UsersService, useClass: UsersServiceMock },
+                { provide: require('../src/users.metrics.service').UsersMetricsService, useClass: UsersMetricsServiceMock },
             ],
         }).compile();
 
         controller = module.get<UsersController>(UsersController);
-        service = module.get(require('./users.service').UsersService);
+        service = module.get(require('../src/users.service').UsersService);
     });
 
     it('should be defined', () => {

@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MessagesController } from './messages.controller';
-import { MessagesService } from './messages.service';
-import { MessagesMetricsService } from './messages.metrics.service';
-import { CreateMessageDto } from './dto/create-message.dto';
-import { ListMessagesDto } from './dto/list-messages.dto';
+import { MessagesController } from '../src/messages.controller';
+import { MessagesService } from '../src/messages.service';
+import { MessagesMetricsService } from '../src/messages.metrics.service';
+import { CreateMessageDto } from '../src/dto/create-message.dto';
+import { ListMessagesDto } from '../src/dto/list-messages.dto';
 
 class MessagesServiceMock {
     create = jest.fn();

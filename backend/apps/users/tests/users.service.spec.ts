@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsersService } from './users.service';
-import { PrismaService } from './prisma/prisma.service';
-import { UsersMetricsService } from './users.metrics.service';
-import { EmailAlreadyRegisteredException } from './users.service';
+import { UsersService } from '../src/users.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { UsersMetricsService } from '../src/users.metrics.service';
+import { EmailAlreadyRegisteredException } from '../src/users.service';
 import { RpcException } from '@nestjs/microservices';
 import { HttpStatus } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';

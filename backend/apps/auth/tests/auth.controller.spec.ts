@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthController } from './auth.controller';
+import { AuthController } from '../src/auth.controller';
 
 class AuthServiceMock {
     register = jest.fn();
@@ -22,14 +22,14 @@ describe('AuthController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [AuthController],
             providers: [
-                { provide: require('./auth.service').AuthService, useClass: AuthServiceMock },
-                { provide: require('./auth.metrics.service').AuthMetricsService, useClass: AuthMetricsServiceMock },
+                { provide: require('../src/auth.service').AuthService, useClass: AuthServiceMock },
+                { provide: require('../src/auth.metrics.service').AuthMetricsService, useClass: AuthMetricsServiceMock },
             ],
         }).compile();
 
         controller = module.get<AuthController>(AuthController);
-        authService = module.get(require('./auth.service').AuthService);
-        metricsService = module.get(require('./auth.metrics.service').AuthMetricsService);
+        authService = module.get(require('../src/auth.service').AuthService);
+        metricsService = module.get(require('../src/auth.metrics.service').AuthMetricsService);
     });
 
     it('should be defined', () => {

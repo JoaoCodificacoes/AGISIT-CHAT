@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { MessagesService } from './messages.service';
+import { MessagesService } from '../src/messages.service';
 import { of } from 'rxjs';
 import { RpcException } from '@nestjs/microservices';
 
@@ -39,16 +39,16 @@ describe('MessagesService', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 MessagesService,
-                { provide: require('./prisma/prisma.service').PrismaService, useClass: PrismaServiceMock },
+                { provide: require('../src/prisma/prisma.service').PrismaService, useClass: PrismaServiceMock },
                 { provide: 'REDIS_SERVICE', useValue: RedisClientProxyMock },
-                { provide: require('./messages.metrics.service').MessagesMetricsService, useClass: MessagesMetricsServiceMock },
+                { provide: require('../src/messages.metrics.service').MessagesMetricsService, useClass: MessagesMetricsServiceMock },
                 { provide: require('@common/redis/redis.redisPendingNotificationsRepository').RedisPendingNotificationsRepository, useClass: RedisPendingNotificationsRepositoryMock },
             ],
         }).compile();
 
         service = module.get<MessagesService>(MessagesService);
-        prisma = module.get(require('./prisma/prisma.service').PrismaService);
-        metrics = module.get(require('./messages.metrics.service').MessagesMetricsService);
+        prisma = module.get(require('../src/prisma/prisma.service').PrismaService);
+        metrics = module.get(require('../src/messages.metrics.service').MessagesMetricsService);
     });
 
     it('should be defined', () => {

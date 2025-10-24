@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ContactsService } from './contacts.service';
+import { ContactsService } from '../src/contacts.service';
 import { of } from 'rxjs';
 
 // === Mocks ===
@@ -49,16 +49,16 @@ describe('ContactsService', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 ContactsService,
-                { provide: require('./prisma/prisma.service').PrismaService, useClass: PrismaServiceMock },
+                { provide: require('../src/prisma/prisma.service').PrismaService, useClass: PrismaServiceMock },
                 { provide: 'REDIS_SERVICE', useValue: RedisClientProxyMock },
-                { provide: require('./contacts.metrics.service').ContactsMetricsService, useClass: ContactsMetricsServiceMock },
+                { provide: require('../src/contacts.metrics.service').ContactsMetricsService, useClass: ContactsMetricsServiceMock },
                 { provide: require('@common/redis/redis.redisPendingNotificationsRepository').RedisPendingNotificationsRepository, useClass: RedisPendingNotificationsRepositoryMock },
             ],
         }).compile();
 
         service = module.get<ContactsService>(ContactsService);
-        prisma = module.get(require('./prisma/prisma.service').PrismaService);
-        metrics = module.get(require('./contacts.metrics.service').ContactsMetricsService);
+        prisma = module.get(require('../src/prisma/prisma.service').PrismaService);
+        metrics = module.get(require('../src/contacts.metrics.service').ContactsMetricsService);
     });
 
     afterEach(() => {
