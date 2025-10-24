@@ -57,21 +57,43 @@
     - name: Create adapter-values.yaml for Prometheus Adapter
       ansible.builtin.copy:
         dest: /root/adapter-values.yaml
-        content: |
+        content:
           prometheus:
             url: http://prometheus-service
             port: 9090
 
           rules:
-            default: true
+            default: false
+
             resource:
               cpu:
                 containerQuery: |
                   sum(rate(container_cpu_usage_seconds_total{<<.LabelMatchers>>,container!="",pod!=""}[5m])) by (<<.GroupBy>>)
+                nodeQuery: |
+                  sum(rate(container_cpu_usage_seconds_total{<<.LabelMatchers>>,id='/'}[5m])) by (<<.GroupBy>>)
+                resources:
+                  overrides:
+                    namespace:
+                      resource: namespace
+                    node:
+                      resource: node
+                    pod:
+                      resource: pod
                 containerLabel: container
+
               memory:
                 containerQuery: |
                   sum(container_memory_working_set_bytes{<<.LabelMatchers>>,container!="",pod!=""}) by (<<.GroupBy>>)
+                nodeQuery: |
+                  sum(container_memory_working_set_bytes{<<.LabelMatchers>>,id='/'}) by (<<.GroupBy>>)
+                resources:
+                  overrides:
+                    namespace:
+                      resource: namespace
+                    node:
+                      resource: node
+                    pod:
+                      resource: pod
                 containerLabel: container
 
 
